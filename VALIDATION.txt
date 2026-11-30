@@ -1,20 +1,6 @@
-THiS CRM v0.18.20 — Validation
+THiS CRM v0.18.21 — Validation
 
-Node 20.19.0 / Yarn 1.22.22 frozen installation passed with engine checks enabled.
-The dependency lockfile is byte-identical to the uploaded v0.18.19 source.
-Production build, complete CRM server bundle and PWA validation passed.
-
-31 tests passed on isolated PostgreSQL. New coverage proves that the picker
-returns only public metadata, only selected articles are copied, missing/empty/
-invalid/unknown IDs cause no writes, repeat imports preserve edits, duplicates
-create one copy, matching URLs are protected, and operations remain Admin-only.
-The existing encrypted connection and publishing/reconciliation suite also passes.
-
-Browser checks used the real backend and an isolated local database: empty
-initial selection, search, individual selection persistence, cancel without
-writes, selecting two filtered matches, importing exactly two, and disabling
-already-present choices. Desktop and narrow mobile layouts were inspected.
-
-Package checks verify safe unique paths, ZIP CRC, every packaged content hash,
-and preservation of baseline files. No live client records or website content
-were changed. Production deployment remains with the user's upload workflow.
+PASS production Vite build and PWA validation.
+PASS real application browser checks against synthetic fixtures: compact 45px desktop banner, no empty grid row, short-page/tall-screen layout, visible decoration above header, non-blocking decoration, 820/390/320px mobile layouts, December automatic activation, Off persistence, Automatic/On settings, reduced motion and print exclusion.
+Source integrity and archive checks: see verification-report.json supplied beside the release ZIP.
+No live data or deployments were used. Dependency installation and backend tests were not repeated: their inputs and source are unchanged.

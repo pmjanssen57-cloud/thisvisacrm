@@ -1,0 +1,37 @@
+THiS CRM v0.18.21 — Compact, visible Kiwi Christmas mode
+
+Built from the supplied THiS-CRM-v0.18.20.zip.
+
+Two later interface rules were overriding the original festive mode: the page
+grid stretched the banner, while the shared interface stylesheet hid its
+decorative layer. Decorations were also behind the newer header and sidebar.
+
+This release gives festive mode a dedicated, content-sized grid row. The
+notice is 45px high in the tested desktop layout and stays compact on short
+pages and tall screens. Mobile uses a shorter label with a usable Turn off
+button. Top-edge festive lights, a small locally served pohutukawa illustration
+beside the staff logo, and a subtle navigation accent make the treatment visible.
+Decorations cannot intercept clicks. There are no falling particles over forms.
+
+Automatic activation from 1–25 December and the On/Off preference are retained.
+Printed pages and public forms/portals are not decorated. All App.jsx logic,
+backend functions, migrations, dependencies and yarn.lock remain unchanged.
+No database migration, environment change or data update is needed.
+The offline cache advances to v0.18.21.
+
+INSTALL
+Extract THiS-CRM-v0.18.21.zip. Upload its complete contents to the existing
+thisvisacrm GitHub repository, replacing matching files. Keep package.json,
+yarn.lock and netlify.toml at the repository root. Let Netlify finish building,
+then refresh/reopen the CRM. Check the version in package.json if necessary.
+This package has been prepared and checked locally; it has not been deployed.
+
+CHECKS
+Production build and PWA validation passed. Browser checks used synthetic
+records and intercepted local requests; no live records were read or changed.
+Checks covered December automatic activation, compact desktop/empty-page grid,
+visible non-blocking decorations, 820/390/320px mobile widths, Off persistence
+after reload, Automatic/On choices, reduced motion and print exclusion.
+The dependency lockfile and all backend/schema files are verified unchanged
+against the supplied archive. Existing backend tests were not rerun for this
+presentation-only change.

@@ -1,9 +1,4 @@
-THiS CRM v0.18.20 — Selective website imports
+THiS CRM v0.18.21 — Compact, visible Kiwi Christmas mode
 
-Import existing news opens a searchable article picker. Select individual
-articles or matching results, then Import selected. Existing articles and
-saved edits are retained. No article is selected automatically.
-
-Read RELEASE_NOTES-v0.18.20.txt and WEBSITE-STUDIO-GUIDE.txt.
-Upload the complete extracted package through the existing GitHub/Netlify flow.
-Refresh the CRM after deployment. The existing website connection is retained.
+Fixes the oversized festive banner and restores visible seasonal decorations in the current CRM shell.
+See RELEASE_NOTES-v0.18.21.txt for installation and verification.

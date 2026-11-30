@@ -509,3 +509,57 @@
  .calm-panel-content .intake-popout-support-actions>.inline-status{color:#16573e;background:#edf7f1;border:1px solid #cce5d6;}
  .calm-panel-content .intake-popout-support-actions>.inline-error{color:#8a302a;background:#fff3f0;border:1px solid #ecd1ca;}
 }
+
+/* v0.18.21: fit festive mode into the current CRM shell. */
+@media screen {
+  .app-shell.calm-ui.festive-mode {
+    grid-template-rows:72px max-content minmax(0,1fr)!important;
+    align-content:start;
+  }
+  .app-shell.calm-ui.festive-mode > .festive-banner {
+    grid-column:2;
+    grid-row:2;
+    align-self:start;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    min-height:42px;
+    height:auto;
+    margin:0;
+    padding:7px 22px;
+    gap:10px;
+  }
+  .app-shell.calm-ui.festive-mode > .layout { grid-column:2; grid-row:3; }
+  .calm-ui.festive-mode .festive-banner-copy { flex:1; flex-wrap:wrap; gap:2px 8px; }
+  .calm-ui.festive-mode .festive-banner-copy strong { font-size:13px; line-height:1.35; }
+  .calm-ui.festive-mode .festive-banner-copy small { font-size:12px; line-height:1.4; }
+  .calm-ui.festive-mode .festive-banner button { min-height:30px; padding:5px 10px; font-size:12px; }
+  .calm-ui.festive-mode .festive-atmosphere { display:block; z-index:80; }
+  .calm-ui.festive-mode .festive-garland { height:15px; }
+  .calm-ui.festive-mode .festive-garland span { width:9px; height:11px; border-radius:45% 45% 50% 50%; }
+  .calm-ui.festive-mode .festive-petals { display:none; }
+  .calm-ui.festive-mode > .topbar { border-bottom:2px solid #ae3544; }
+  .calm-ui.festive-mode .matter-sidebar-brand { position:relative; padding-bottom:34px!important; }
+  .calm-ui.festive-mode .matter-sidebar-brand::after {
+    content:"";
+    position:absolute;
+    right:10px;
+    bottom:-2px;
+    width:80px;
+    height:40px;
+    background:url('/seasonal-pohutukawa.svg') center / contain no-repeat;
+    pointer-events:none;
+  }
+  .calm-ui.festive-mode .matter-sidebar-nav button.active { box-shadow:inset 3px 0 #ae3544!important; }
+}
+@media screen and (max-width:820px) {
+  .app-shell.calm-ui.festive-mode > .festive-banner { padding:8px 12px; gap:8px; }
+  .calm-ui.festive-mode .festive-banner-copy { display:grid; gap:1px; }
+  .calm-ui.festive-mode .festive-banner-copy small { display:none; }
+  .calm-ui.festive-mode .festive-banner-copy strong { white-space:normal; }
+  .calm-ui.festive-mode .festive-banner button { margin-left:auto; min-height:36px; }
+  .calm-ui.festive-mode .festive-garland span { width:8px; height:9px; }
+}
+@media print {
+  .calm-ui.festive-mode .matter-sidebar-brand::after { display:none; }
+}

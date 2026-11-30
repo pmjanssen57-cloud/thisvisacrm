@@ -1,4 +1,4 @@
-const CACHE_NAME = 'this-crm-shell-v0.18.20';
+const CACHE_NAME = 'this-crm-shell-v0.18.21';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_URLS = [
   '/instructions-load-guard.js', '/instructions-load-guard.css',
@@ -15,6 +15,7 @@ const PRECACHE_URLS = [
   OFFLINE_URL,
   '/manifest.webmanifest',
   '/calm-theme.css',
+  '/seasonal-pohutukawa.svg',
   '/ui-controls.css', '/crm-dialog.js', '/crm-dialog.css',
   '/calm-studio.css',
   '/precision-studio.css',
