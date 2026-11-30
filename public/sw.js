@@ -1,4 +1,4 @@
-const CACHE_NAME = 'this-crm-shell-v0.18.21';
+const CACHE_NAME = 'this-crm-shell-v0.18.22';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_URLS = [
   '/instructions-load-guard.js', '/instructions-load-guard.css',

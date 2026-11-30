@@ -1,9 +1,9 @@
-THiS CRM v0.18.21 — Upload checklist
+THiS CRM v0.18.22 — Upload checklist
 
-1. Extract THiS-CRM-v0.18.21.zip and upload all files to the existing thisvisacrm repository, replacing matching files.
+1. Extract THiS-CRM-v0.18.22.zip and upload all files to the existing thisvisacrm repository, replacing matching files.
 2. Keep package.json, yarn.lock and netlify.toml at the root.
-3. Wait for the existing Netlify deployment to complete, then refresh or reopen the CRM.
-4. Confirm the banner is a narrow strip, with festive lights at the very top and a pohutukawa detail below the sidebar logo.
-5. Use Turn off to check that all decoration disappears; Automatic and On remain available under Tools.
+3. Wait for Netlify to finish, then refresh or reopen the CRM.
+4. Confirm the light string is gone, the sidebar snowman waves, and the banner candy canes sway.
+5. Turn off disables the decoration. Reduced-motion settings stop the animations.
 
-No database migration or settings change is required.
+No migration, environment setting or dependency change is required.

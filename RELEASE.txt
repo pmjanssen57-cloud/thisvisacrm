@@ -1,4 +1,3 @@
-THiS CRM v0.18.21 — Compact, visible Kiwi Christmas mode
+THiS CRM v0.18.22 — Waving snowman and candy canes
 
-Fixes the oversized festive banner and restores visible seasonal decorations in the current CRM shell.
-See RELEASE_NOTES-v0.18.21.txt for installation and verification.
+Removes the light string. Adds gentle animated companions in the staff interface. See RELEASE_NOTES-v0.18.22.txt.

@@ -211,7 +211,7 @@ function festiveModeStatus(preference = 'auto', date = new Date()) {
   }
   return {
     label: 'Kiwi Christmas mode',
-    detail: 'Pohutukawa accents, lighter seasonal copy and a little task-completion sparkle.',
+    detail: 'A waving snowman, candy canes and a little task-completion sparkle.',
     countdown: `${days} day${days === 1 ? '' : 's'} until Christmas`,
   };
 }
@@ -1337,23 +1337,48 @@ function PwaInstallButton({ className = 'btn ghost', label = 'Install app' }) {
   );
 }
 
-function FestiveAtmosphere() {
+function FestiveCompanions() {
   return (
-    <div className="festive-atmosphere" aria-hidden="true">
-      <div className="festive-garland">
-        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-      </div>
-      <div className="festive-petals">
-        {Array.from({ length: 14 }, (_, index) => <i key={index}></i>)}
-      </div>
+    <div className="festive-brand-scene" aria-hidden="true">
+      <svg viewBox="0 0 190 105" focusable="false">
+        <ellipse cx="96" cy="99" rx="68" ry="4" fill="#dcebe5" />
+        <g className="festive-scene-cane" transform="rotate(14 146 67)">
+          <path d="M141 93V36a13 13 0 0 1 26 0" fill="none" stroke="#c9d8d2" strokeWidth="12" strokeLinecap="round" />
+          <path d="M141 93V36a13 13 0 0 1 26 0" fill="none" stroke="#fffefa" strokeWidth="10" strokeLinecap="round" />
+          <path d="M141 93V36a13 13 0 0 1 26 0" fill="none" stroke="#ba3546" strokeWidth="10" strokeDasharray="7 9" />
+        </g>
+        <g className="festive-snowman">
+          <path d="M66 67L49 59M109 67l18-11m-6 5 2-14m1 12 12-2" fill="none" stroke="#82654c" strokeWidth="3" strokeLinecap="round" />
+          <g className="festive-snowman-wave"><path d="M49 59l-6-17m2 7-10-5m10 5 4-10" fill="none" stroke="#82654c" strokeWidth="3" strokeLinecap="round" /></g>
+          <ellipse cx="87" cy="76" rx="25" ry="25" fill="#fff" stroke="#b9cec4" strokeWidth="1.5" />
+          <circle cx="87" cy="39" r="18" fill="#fff" stroke="#b9cec4" strokeWidth="1.5" />
+          <path d="M72 23l2-16h25l3 16z" fill="#194d45" /><path d="M74 17h27v6H74z" fill="#bb3647" />
+          <path d="M67 24h41" stroke="#194d45" strokeWidth="5" strokeLinecap="round" />
+          <circle cx="81" cy="37" r="1.8" fill="#27443d" /><circle cx="92" cy="37" r="1.8" fill="#27443d" />
+          <path d="M89 41l15 3-15 3z" fill="#e79b4a" /><path d="M80 47q7 6 13-1" fill="none" stroke="#35584c" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="1 3" />
+          <path d="M70 54q17 7 34 0l1 7q-17 7-36 0z" fill="#bc3848" />
+          <path className="festive-snowman-scarf" d="M93 60q8 8 7 25l9-3q-2-16-10-23z" fill="#a82b3c" />
+          <g fill="#38594f"><circle cx="85" cy="71" r="2.2" /><circle cx="85" cy="81" r="2.2" /><circle cx="85" cy="91" r="2.2" /></g>
+        </g>
+        <g fill="#bc9747"><path d="m39 16 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" /><path d="m125 9 1.5 3.5L130 14l-3.5 1.5L125 19l-1.5-3.5L120 14l3.5-1.5z" /></g>
+      </svg>
     </div>
+  );
+}
+
+function FestiveCandyCanes() {
+  return (
+    <svg className="festive-candy-canes" viewBox="0 0 42 48" aria-hidden="true" focusable="false">
+      <g className="festive-candy-cane festive-candy-cane-green" transform="rotate(-22 19 28)"><path d="M17 43V15a8 8 0 0 1 16 0" fill="none" stroke="#fff8ed" strokeWidth="7" strokeLinecap="round" /><path d="M17 43V15a8 8 0 0 1 16 0" fill="none" stroke="#75cbaa" strokeWidth="7" strokeDasharray="5 6" /></g>
+      <g className="festive-candy-cane festive-candy-cane-red" transform="rotate(22 22 29)"><path d="M23 43V15a8 8 0 0 0-16 0" fill="none" stroke="#fff8ed" strokeWidth="7" strokeLinecap="round" /><path d="M23 43V15a8 8 0 0 0-16 0" fill="none" stroke="#e68a95" strokeWidth="7" strokeDasharray="5 6" /></g>
+    </svg>
   );
 }
 
 function FestiveBanner({ status, onDisable }) {
   return (
     <div className="festive-banner" role="status">
-      <span className="festive-banner-icon"><Gift size={17} /></span>
+      <span className="festive-banner-icon"><FestiveCandyCanes /></span>
       <span className="festive-banner-copy">
         <strong>{status?.label || 'Kiwi Christmas mode'}</strong>
         <small>{status?.countdown ? `${status.countdown} · ` : ''}{status?.detail}</small>
@@ -3365,7 +3390,6 @@ export default function App() {
         onSettings={() => setPersonalisationOpen(true)}
         authControl={<AuthStatus user={identityUser} adviser={identityAdviser} accessRole={currentAccessRole} accessCodeActive={Boolean(accessCode)} onLogout={logoutIdentityUser} />}
       />
-      {festiveActive && <FestiveAtmosphere />}
       <header className="topbar">
         <div className="brand-wrap">
           <img src={LOGO_SRC} alt="Turner Hopkins Immigration Specialists" className="brand-logo" />
@@ -3855,7 +3879,7 @@ function MatterActionMenu({ label = 'More', items = [], className = '' }) {
 function MatterWorkspaceSidebar({ tab='work', onNavigate, adviser=null, isAdmin=false, newEnquiryCount=0, actionCount=0, onSettings, authControl }) {
    const active=['matter','client-record','commercial-matter','commercial'].includes(tab)?'clients':tab;
    const item=(key,Icon,title,count=0)=><button type="button" key={key} className={active===key?'active':''} onClick={()=>onNavigate(key)}><Icon size={18}/><span>{title}</span>{count>0&&<b>{count}</b>}</button>;
-   return <aside className="matter-workspace-sidebar calm-sidebar"><div className="matter-sidebar-brand"><img className="precision-logo" src={LOGO_SRC} alt="THiS — Turner Hopkins Immigration Specialists" /></div>
+   return <aside className="matter-workspace-sidebar calm-sidebar"><div className="matter-sidebar-brand"><img className="precision-logo" src={LOGO_SRC} alt="THiS — Turner Hopkins Immigration Specialists" /><FestiveCompanions /></div>
      <div className="matter-sidebar-divider precision-workspace-label"><span>Workspace</span></div><nav className="matter-sidebar-nav" aria-label="Main navigation">{item('work',LayoutDashboard,'My Work',actionCount)}{item('clients',UsersRound,'Clients')}{item('intake',ClipboardList,'Enquiries',newEnquiryCount)}{item('calendar',CalendarDays,'Calendar')}</nav>
      <div className="matter-sidebar-divider"><span>Practice</span></div><nav className="matter-sidebar-nav secondary" aria-label="Practice navigation">{item('studio',FileText,'Studio')}{isAdmin&&item('website',Globe2,'Website')}{item('billing',CreditCard,'Billing')}{item('dashboard',ArrowUpDown,'Reports')}</nav>
      <div className="precision-tools"><div className="matter-sidebar-divider"><span>Tools</span></div><nav className="matter-sidebar-nav secondary" aria-label="More workspaces">{item('tasks',ListChecks,'Personal tasks')}{item('bookings',Clock,'Bookings')}{item('library',BookOpen,'Resources')}{item('home',CloudSun,'Day overview')}{isAdmin&&item('advisers',UserRound,'Advisers')}{isAdmin&&item('backups',ShieldCheck,'Admin & backup')}</nav></div>

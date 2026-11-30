@@ -1,6 +1,5 @@
-THiS CRM v0.18.21 — Validation
+THiS CRM v0.18.22 — Validation
 
-PASS production Vite build and PWA validation.
-PASS real application browser checks against synthetic fixtures: compact 45px desktop banner, no empty grid row, short-page/tall-screen layout, visible decoration above header, non-blocking decoration, 820/390/320px mobile layouts, December automatic activation, Off persistence, Automatic/On settings, reduced motion and print exclusion.
-Source integrity and archive checks: see verification-report.json supplied beside the release ZIP.
-No live data or deployments were used. Dependency installation and backend tests were not repeated: their inputs and source are unchanged.
+PASS production build and PWA validation.
+PASS synthetic-data browser checks: compact banner, no light string, visible snowman and running wave animation, swaying candy canes, three mobile widths, Off persistence, Automatic/On choices, reduced motion and print exclusion.
+The archive and source are checked against v0.18.21. All backend, schema and dependency files remain unchanged. No live data or deployment changes.

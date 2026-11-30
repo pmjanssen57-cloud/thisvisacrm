@@ -1,0 +1,31 @@
+THiS CRM v0.18.22 — Waving snowman and candy canes
+
+Built from THiS-CRM-v0.18.21.zip.
+
+The top-edge string of lights has been removed entirely. In its place, a small
+snowman beneath the desktop sidebar logo gently waves, bobs and flutters its
+scarf beside a candy cane. The compact festive banner now has gently swaying
+candy canes instead of the gift icon. On mobile the banner candy canes remain;
+the desktop snowman is hidden to preserve screen space.
+
+Everything stays inside the staff interface chrome, clear of forms and work
+controls. No falling particles or screen-wide decorative overlay is present.
+Reduced-motion preferences stop the animations. Turn off hides the decoration;
+Automatic and On preferences are retained. Printed pages and public forms are
+not decorated. There are no new dependencies or external image requests.
+The corrected compact banner layout from v0.18.21 is retained.
+
+INSTALL
+Extract THiS-CRM-v0.18.22.zip and upload all its contents to the existing
+thisvisacrm GitHub repository, replacing matching files. Keep package.json,
+yarn.lock and netlify.toml at the root. Allow Netlify to build, then refresh
+or reopen the CRM. This update has not been deployed by this session.
+
+CHECKS
+Production build and PWA validation passed. Browser checks with synthetic data
+covered the real CRM, compact desktop/short-page layout, absent light string,
+running snowman/candy-cane animations, 820/390/320px mobile layouts, Turn off
+and reload persistence, Automatic/On controls, reduced motion and printing.
+All backend functions, migrations, dependencies and yarn.lock are unchanged.
+No database, environment, record or live deployment changes are required.
+Existing backend tests were not repeated for this presentation-only change.
