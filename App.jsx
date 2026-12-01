@@ -1,6 +1,6 @@
 import StudioTemplateManager from './src/ui/StudioTemplateManager.jsx';
 import WebsiteStudio from './src/ui/WebsiteStudio.jsx';
-import InitialEnquiry, { EnquiryChoice } from './src/InitialEnquiry.jsx';
+import InitialEnquiry, { EnquiryChoice, IntakeJourneyProgress } from './src/InitialEnquiry.jsx';
 import './src/intake-journey.css';
 import { INTAKE_PATHWAYS, intakeApprovalDraft } from './netlify/functions/_intake-pathways.mjs';
 import SeminarFollowupTools from './src/ui/SeminarFollowupTools.jsx';
@@ -5455,7 +5455,6 @@ function IntakeFormApp() {
   const intakeShellRef = useRef(null);
   const [journeyPhase,setJourneyPhase] = useState('initial');
   const [draftSaveError,setDraftSaveError] = useState('');
-  const [enquiryFinished,setEnquiryFinished] = useState(false);
   const initialRequestTokenRef = useRef('');
   const [form, setForm] = useState(makeBlankIntakePayload());
   const [submitting, setSubmitting] = useState(false);
@@ -5557,7 +5556,7 @@ function IntakeFormApp() {
           }
           const draft = body.draft || {};
           setForm({ ...makeBlankIntakePayload(), ...(draft.payload || {}) });
-          setJourneyPhase(draft.payload?.intakeJourney === 'two-stage' && draft.payload?.initialEnquiryStage === 'Initial enquiry received' ? 'choice' : 'assessment');
+          setJourneyPhase('assessment');
           setStep(Math.min(8, Math.max(1, Number(draft.currentStep || 2))));
           setDraftResumeToken(token);
           draftResumeTokenRef.current = token;
@@ -5568,7 +5567,7 @@ function IntakeFormApp() {
             partnerCv: draft.uploads?.partnerCv ? { status: 'uploaded', message: 'Partner CV saved with your assessment.' } : { status: 'idle', message: '' },
           });
           setSubmissionStatus('Saved assessment restored.');
-          localStorage.setItem(intakeDraftStorageKey, JSON.stringify({ token, journeyPhase:draft.payload?.intakeJourney === 'two-stage' && draft.payload?.initialEnquiryStage === 'Initial enquiry received' ? 'choice' : 'assessment', form: draft.payload || {}, step: draft.currentStep || 2, uploads: draft.uploads || {}, savedAt: draft.updatedAt || new Date().toISOString() }));
+          localStorage.setItem(intakeDraftStorageKey, JSON.stringify({ token, journeyPhase:'assessment', form: draft.payload || {}, step: draft.currentStep || 2, uploads: draft.uploads || {}, savedAt: draft.updatedAt || new Date().toISOString() }));
         } catch (err) {
           if (!cancelled) setError(err.message || String(err));
         } finally {
@@ -5935,6 +5934,7 @@ function IntakeFormApp() {
 
   async function submitInitialEnquiry(event) {
     event.preventDefault();
+    const continueAssessment=event.nativeEvent?.submitter?.value !== 'enquiry-only';
     if (submitting) return;
     try {
       if (!isValidIntakeEmailAddress(form.email)) throw new Error('Please enter a valid email address.');
@@ -5956,7 +5956,8 @@ function IntakeFormApp() {
       setDraftResumeToken(draft.token);draftResumeTokenRef.current=draft.token;
       setDraftUploads(draft.uploads || {});setDraftSavedAt(draft.updatedAt || new Date().toISOString());
       setStep(draft.currentStep || 2);setLocalRecovery(null);
-      setJourneyPhase(draft.payload?.initialEnquiryStage === 'Further assessment started' ? 'assessment' : 'choice');
+      setJourneyPhase(continueAssessment ? 'assessment' : 'choice');
+      setSubmissionStatus(continueAssessment ? 'Initial enquiry received. Continue with your assessment below.' : '');
       scrollFormTop();
     } catch (err) {setError(err.message || String(err));}
     finally {setSubmitting(false);}
@@ -6159,7 +6160,7 @@ function IntakeFormApp() {
     return <div className="intake-public-shell public-form-shell website-form-refresh guided-intake-shell" ref={intakeShellRef}>
       <main className="intake-public-card public-form-card guided-intake-card">
         <img src={LOGO_SRC} alt="Turner Hopkins Immigration Specialists" className="intake-brand-logo" />
-        {journeyPhase === 'initial' ? <InitialEnquiry form={form} setField={setField} goals={goalCards} countries={guidedCountryOptions().filter(option=>typeof option==='string')} submitting={submitting} error={error} onSubmit={submitInitialEnquiry} onRestore={restoreLocalAssessment} onDiscard={discardLocalAssessment} hasRecovery={Boolean(localRecovery)} resumeLoading={resumeLoading} /> : <EnquiryChoice onContinue={beginFurtherAssessment} onFinish={()=>{setEnquiryFinished(true);scrollFormTop();}} onSave={emailEnquiryContinuation} finished={enquiryFinished} saving={draftSaving} error={error} status={submissionStatus} />}
+        {journeyPhase === 'initial' ? <InitialEnquiry form={form} setField={setField} goals={goalCards} countries={guidedCountryOptions().filter(option=>typeof option==='string')} submitting={submitting} error={error} onSubmit={submitInitialEnquiry} onRestore={restoreLocalAssessment} onDiscard={discardLocalAssessment} hasRecovery={Boolean(localRecovery)} resumeLoading={resumeLoading} /> : <EnquiryChoice onContinue={beginFurtherAssessment} onSave={emailEnquiryContinuation} saving={draftSaving} error={error} status={submissionStatus} />}
       </main>
     </div>;
   }
@@ -6177,7 +6178,7 @@ function IntakeFormApp() {
             <div><strong>3</strong><span>We contact you about the next step</span></div>
           </div>
           <p className="guided-urgent-note">If you have an urgent query, an INZ deadline, or an immediate visa issue, please contact us directly at <a href="mailto:immigration@turnerhopkins.co.nz">immigration@turnerhopkins.co.nz</a>.</p>
-          <button className="btn dark" type="button" onClick={() => { setForm(makeBlankIntakePayload()); setApplicantCvFile(null); setPartnerCvFile(null); setCvState({ applicantCv: { status: 'idle', message: '' }, partnerCv: { status: 'idle', message: '' } }); setSubmissionReceipt(null); setSubmissionStatus(''); setEmailError(''); setDraftResumeToken(''); draftResumeTokenRef.current = ''; setDraftUploads({}); setDraftSavedAt(''); setPaused(false); setPauseEmailSent(false); try { localStorage.removeItem(intakeDraftStorageKey); } catch {} submissionKeyRef.current = makeIntakeSubmissionKey(); setSubmitted(false); setStep(1); setJourneyPhase('initial'); setEnquiryFinished(false); initialRequestTokenRef.current=''; }}>Start another questionnaire</button>
+          <button className="btn dark" type="button" onClick={() => { setForm(makeBlankIntakePayload()); setApplicantCvFile(null); setPartnerCvFile(null); setCvState({ applicantCv: { status: 'idle', message: '' }, partnerCv: { status: 'idle', message: '' } }); setSubmissionReceipt(null); setSubmissionStatus(''); setEmailError(''); setDraftResumeToken(''); draftResumeTokenRef.current = ''; setDraftUploads({}); setDraftSavedAt(''); setPaused(false); setPauseEmailSent(false); try { localStorage.removeItem(intakeDraftStorageKey); } catch {} submissionKeyRef.current = makeIntakeSubmissionKey(); setSubmitted(false); setStep(1); setJourneyPhase('initial'); initialRequestTokenRef.current=''; }}>Start another questionnaire</button>
         </main>
       </div>
     );
@@ -6207,8 +6208,8 @@ function IntakeFormApp() {
           <img src={LOGO_SRC} alt="Turner Hopkins Immigration Specialists" className="intake-brand-logo" />
           <div>
             <p className="guided-kicker">Turner Hopkins Immigration Specialists</p>
-            <h1>Add more detail</h1>
-            <p>This assessment is optional. Answer what you can, skip anything you do not know, and finish whenever you need to.</p>
+            <h1>Complete your assessment</h1>
+            <p>Help our advisers understand your circumstances and prepare a more relevant response. You can save your progress and return later.</p>
           </div>
         </div>
 
@@ -6221,7 +6222,7 @@ function IntakeFormApp() {
         {resumeLoading && <div className="intake-recovery-banner loading"><div><strong>Loading your saved assessment…</strong><span>Please wait a moment.</span></div></div>}
 
         {draftSaveError && <div className="error-box" role="alert">{draftSaveError}</div>}
-        {form.intakeJourney === 'two-stage' && <div className="intake-journey-received"><strong>Your initial enquiry is already with our team.</strong>These additional answers are saved to the same enquiry as you go. You can leave at any time or use Save &amp; finish later to receive a continuation link.</div>}
+        {form.intakeJourney === 'two-stage' && <><IntakeJourneyProgress stage={2}/><div className="intake-journey-received"><strong>Your initial enquiry has been received. Now tell us more about your situation.</strong>Each answer adds to the same enquiry and helps our advisers prepare. Your progress is saved as you go. If you need to pause, choose Save &amp; finish later for a secure continuation link.</div></>}
         <div className="guided-step-tabs" aria-label="Intake stages">
           {steps.map((item) => (
             <button key={item.id} type="button" className={`guided-step-tab ${step === item.id ? 'active' : ''} ${step > item.id ? 'done' : ''}`} onClick={() => jumpTo(item.id)}>

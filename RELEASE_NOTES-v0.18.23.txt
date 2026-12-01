@@ -1,3 +1,19 @@
+MIGRATION ORDER CORRECTION — 2 December 2026
+
+This corrected package replaces the rejected migration filename
+202612020001_add_two_stage_intake.sql with
+20261202000100_add_two_stage_intake.sql. The SQL is identical.
+
+If the failed release is already in your GitHub repository, rename that file
+there, or remove the old filename in the SAME commit as uploading this package.
+Uploading replacement files alone does not remove the rejected old filename.
+Keep all older applied migration files unchanged. No database reset is needed.
+See MIGRATION-ORDER-FIX.txt for the quickest GitHub filename-only repair.
+
+Six migration-specific regression checks passed. Prior build and application
+checks still apply because this correction changes no application code.
+The Squarespace embed remains the same. This package has not been deployed.
+
 THiS CRM v0.18.23 — Initial enquiry, optional assessment
 
 Built from the local v0.18.22 release. Not deployed by this session.

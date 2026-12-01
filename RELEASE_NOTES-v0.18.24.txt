@@ -1,0 +1,44 @@
+THiS CRM v0.18.24 — Connected enquiry and assessment
+
+The first screen now presents Your enquiry and Your assessment as two parts
+of the same journey. It explains what comes next and why the further answers
+help advisers prepare a more relevant response.
+
+Send enquiry and continue is the primary action. It saves the initial enquiry
+and then opens the assessment directly with the basic details prefilled.
+There is no intermediate finished screen or equal-weight stop/continue choice.
+
+Send enquiry only remains available as a quieter secondary action. It submits
+the same initial enquiry and confirms receipt. That screen offers Continue to
+assessment or Email me a link for later, with clear permission to stop.
+
+The assessment shows Enquiry received alongside Your assessment and explains
+that further answers add to the same enquiry. Saved initial-only continuation
+links now open the assessment directly. Save & finish later remains available.
+The further questions remain optional. No promise of eligibility, a specific
+outcome or a measured completion time has been added.
+
+The intake backend, notifications, secure token handling, all migration files,
+dependencies and yarn.lock are byte-for-byte unchanged from the corrected
+v0.18.23 release. The applied migration
+20261202000100_add_two_stage_intake.sql is retained with the same contents.
+There is no new migration, migration rename, environment setting or dependency.
+The installed-app cache version is updated to v0.18.24.
+
+INSTALL
+Upload the full release contents to the existing thisvisacrm repository and
+allow Netlify to build and deploy. Existing Squarespace code remains valid.
+Do not reintroduce the rejected 12-digit migration filename. See
+UPLOAD-CHECKLIST.txt for the short installation and live-check sequence.
+
+VERIFICATION
+Node 20.19.0 production build and PWA validation passed. Browser checks with
+synthetic storage/email verified direct continuation, prefilled details,
+assessment completion on one record with the two expected notifications,
+enquiry-only submission remaining at Initial enquiry received, later recovery
+going straight into the assessment, and the embedded 320px layout.
+All existing backend and migration files were checked against corrected
+v0.18.23. Backend tests were not repeated because those files are unchanged.
+
+This release has not been deployed by this session. No live client records,
+staff emails, notification settings or Squarespace content were changed.

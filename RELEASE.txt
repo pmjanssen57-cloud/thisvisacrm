@@ -1,1 +1,1 @@
-THiS CRM v0.18.23 — Initial enquiry followed by optional assessment. See RELEASE_NOTES-v0.18.23.txt and TWO-STAGE-INTAKE-INSTALL.txt. Not deployed.
+THiS CRM v0.18.24 — Connected enquiry and assessment. See RELEASE_NOTES-v0.18.24.txt. No new backend, migration or Squarespace change. Not deployed.

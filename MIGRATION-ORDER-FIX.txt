@@ -1,0 +1,33 @@
+THiS CRM v0.18.23 — Migration order correction
+
+The failed migration had a 12-digit prefix, 202612020001. Netlify compares
+migration versions as numbers. The already-existing Website Studio migration
+has the larger 14-digit prefix 20261127000000, so the intake migration was
+rejected even though its date appeared later.
+
+The intake migration is now named:
+netlify/database/migrations/20261202000100_add_two_stage_intake.sql
+
+Its SQL contents are unchanged. All older migration filenames and SQL files
+are unchanged. This correction does not require a database reset or Drizzle.
+
+FASTEST FIX IN THE EXISTING GITHUB REPOSITORY
+1. Open netlify/database/migrations/202612020001_add_two_stage_intake.sql.
+2. Click Edit and change ONLY its filename to:
+   20261202000100_add_two_stage_intake.sql
+3. Commit the rename to the deployment branch and allow Netlify to redeploy.
+
+IF UPLOADING THE CORRECTED FULL PACKAGE
+Replace the matching release files and also remove the rejected old filename
+202612020001_add_two_stage_intake.sql in the SAME commit. Uploading a new file
+does not remove the old one from GitHub. Keeping both leaves the deploy blocked.
+Rename or remove only this rejected, unapplied migration. Retain every older
+applied migration, particularly 20261127000000_website_studio.sql.
+
+The Squarespace code stays the same. The build already succeeded; this fix
+addresses the database-migration ordering error reported in the deploy log.
+No live database, repository or deployment was changed by this repair session.
+
+Checks: six local regression checks cover numeric ordering, exact SQL
+preservation, all prior migration checksums, repeated application to populated
+synthetic storage, and the intended duplicate-prevention index.

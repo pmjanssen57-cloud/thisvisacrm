@@ -1,24 +1,17 @@
-THiS CRM v0.18.23 — Validation
+THiS CRM v0.18.24 — Validation
 
-PASS Node 20.19.0 production build.
-PASS installed-app/PWA validation.
-PASS 16 backend integration tests with PGlite and synthetic email/Blob services.
-PASS 4 Squarespace embedding tests (token forwarding, trusted origin/frame,
-invalid height rejection, height request on load and resize).
-PASS Website Studio regression tests (see validation-intake-v0.18.23 logs).
-PASS browser flow using synthetic records: short enquiry, Finish here,
-optional continuation, captured work answer at step 6 (71%), restored progress,
-assessment completion and continued access to an already submitted link.
-PASS embedded 320px layout inspection, including corrected confirmation layout.
+PASS Node 20.19.0 production build and installed-app/PWA validation.
+PASS browser check: main first-stage action leads directly into the assessment.
+PASS prefilled contact details and clearly labelled two-part progress display.
+PASS browser completion: one enquiry with initial and completion notifications.
+PASS browser enquiry-only action: initial enquiry received, not assessment
+started; the confirmation offers further assessment and a continuation link.
+PASS recovery of a saved initial-only enquiry opens the assessment directly.
+PASS final compact 320px embedded layout inspection.
+PASS all backend, database migrations, dependencies, lockfile, Netlify settings
+and Squarespace embed files match the corrected v0.18.23 release exactly.
 
-The browser's partial-state check showed one enquiry and one initial
-notification; completion adds one assessment notification on that same record.
-No real client data or external email delivery was used.
-
-Unchanged: dependencies, yarn.lock, netlify.toml, existing migrations and
-unrelated application files. Full archive integrity and preservation details
-are in verification-report.json alongside the downloadable release.
-
-Limits: not deployed. Actual Netlify scheduling, production PostgreSQL,
-Microsoft delivery and the public Squarespace page need a post-deployment
-check. The iframe source remains https://thisvisacrm.netlify.app/intake.
+Browser checks used local synthetic PostgreSQL-compatible storage and email
+services. No real client enquiry or staff email was sent. Existing backend
+tests were not repeated because the backend is unchanged. Live deployment,
+production delivery and published Squarespace behaviour are not yet verified.

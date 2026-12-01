@@ -1,13 +1,21 @@
 import React from 'react';
 
+export function IntakeJourneyProgress({stage=1}) {
+  return <ol className="intake-journey-progress" aria-label="Your enquiry and assessment">
+    <li className={stage===1?'current':'received'} aria-current={stage===1?'step':undefined}><span aria-hidden="true">{stage===1?'1':'✓'}</span><div><strong>{stage===1?'Your enquiry':'Enquiry received'}</strong><small>Your details and immigration goal</small></div></li>
+    <li className={stage===2?'current':''} aria-current={stage===2?'step':undefined}><span aria-hidden="true">2</span><div><strong>Your assessment</strong><small>Help us understand your circumstances</small></div></li>
+  </ol>;
+}
+
 export default function InitialEnquiry({form,setField,goals,countries,submitting,error,onSubmit,onRestore,onDiscard,hasRecovery,resumeLoading}) {
   const field=(name,label,options={}) => <label className="field"><span>{label}{options.required?' *':''}</span><input {...options} name={name} value={form[name]||''} onChange={event=>setField(name,event.target.value)}/></label>;
   const select=(name,label,options,required=false) => <label className="field"><span>{label}{required?' *':''}</span><select name={name} value={form[name]||''} required={required} onChange={event=>setField(name,event.target.value)}><option value="">Please select</option>{options.map(option=><option key={option} value={option}>{option}</option>)}</select></label>;
   return <div className="intake-first-contact">
-    <p className="guided-kicker">Start with a short enquiry</p>
+    <IntakeJourneyProgress stage={1}/>
+    <p className="guided-kicker">Start your immigration assessment</p>
     <h1>How can we help?</h1>
-    <p className="intake-first-intro">Tell us the basics and send your enquiry to our team. You can choose to add more detail afterwards.</p>
-    <div className="intake-first-reassurance"><span>No documents needed</span><span>Further questions are optional</span></div>
+    <p className="intake-first-intro">Tell us the basics, then complete your assessment to help our advisers understand your circumstances and prepare a useful response.</p>
+    <div className="intake-first-reassurance"><span>No documents needed to start</span><span>Save and return when you need to</span></div>
     {hasRecovery && <div className="intake-recovery-banner"><div><strong>You have a saved enquiry or assessment on this device.</strong><span>You can pick up where you left off.</span></div><div><button type="button" className="btn ghost" onClick={onDiscard}>Start fresh</button><button type="button" className="btn dark" onClick={onRestore}>Continue saved enquiry</button></div></div>}
     {resumeLoading ? <p role="status">Loading your saved enquiry…</p> : <form onSubmit={onSubmit} className="intake-form public-standard-form intake-first-form">
       {error && <div className="error-box" role="alert">{error}</div>}
@@ -37,24 +45,23 @@ export default function InitialEnquiry({form,setField,goals,countries,submitting
         <label className="intake-checkbox"><input type="checkbox" required checked={Boolean(form.consentToContact)} onChange={event=>setField('consentToContact',event.target.checked)}/><span>I agree Turner Hopkins may contact me about this enquiry.</span></label>
         <label className="intake-checkbox"><input type="checkbox" required checked={Boolean(form.privacyAcknowledged)} onChange={event=>setField('privacyAcknowledged',event.target.checked)}/><span>I understand this is an initial enquiry and does not create an adviser-client relationship.</span></label>
       </div>
-      <p className="muted">Your enquiry is sent when you press the button below. If you choose to continue afterwards, we save your additional answers as you go and keep your continuation link available for 30 days.</p>
-      <div className="intake-first-submit"><button className="btn dark" type="submit" disabled={submitting}>{submitting?'Sending enquiry…':'Send enquiry'}</button><span>You can stop after sending.</span></div>
+      <div className="intake-next-explainer"><strong>Next: help us understand your situation</strong><p>The assessment covers your visa position, work, qualifications and family. Answer what you can; you can save your progress and return later.</p></div>
+      <p className="muted">We receive your initial enquiry when you select either option below, before you continue. The further assessment is optional, and its answers are saved to the same enquiry as you go.</p>
+      <div className="intake-first-submit"><button className="btn dark" name="enquiryAction" value="continue" type="submit" disabled={submitting}>{submitting?'Sending enquiry…':'Send enquiry and continue'}</button><span>Continue to your assessment</span></div>
+      <button className="intake-enquiry-only" name="enquiryAction" value="enquiry-only" type="submit" disabled={submitting}>Send enquiry only</button>
     </form>}
   </div>;
 }
 
-export function EnquiryChoice({onContinue,onFinish,onSave,finished,saving,error,status}) {
+export function EnquiryChoice({onContinue,onSave,saving,error,status}) {
   return <div className="intake-enquiry-choice">
-    <div className="intake-choice-check" aria-hidden="true">✓</div>
+    <IntakeJourneyProgress stage="received"/>
     <p className="guided-kicker">Enquiry received</p>
     <h1>Your enquiry has been sent.</h1>
-    <p>Our team will review your enquiry and contact you about the next step. You do not need to answer any more questions to send it.</p>
+    <p>Our team has your contact details and initial enquiry. You can leave it with us for now, or continue with your assessment to help us understand your circumstances.</p>
     {error && <div className="error-box" role="alert">{error}</div>}
     {status && <p className="intake-submission-status saved" role="status">{status}</p>}
-    {!finished ? <div className="intake-choice-options">
-      <section><h2>Leave it with us</h2><p>You have done enough for now. Our team has your initial enquiry.</p><button type="button" className="btn" onClick={onFinish} disabled={saving}>Finish here</button></section>
-      <section><h2>Add more detail</h2><p>Help us prepare by providing more information about your circumstances. This is optional, and your answers will be saved as you go.</p><button type="button" className="btn dark" onClick={onContinue} disabled={saving}>{saving?'Opening…':'Add more detail'}</button></section>
-    </div> : <div className="intake-choice-finished"><h2>Thank you. We’ll take it from here.</h2><p>You can close this page. If you would like to add information later, you can email yourself a secure continuation link.</p><button type="button" className="btn" onClick={onSave} disabled={saving}>{saving?'Sending…':'Email me a continuation link'}</button><button type="button" className="btn ghost" onClick={onContinue} disabled={saving}>Add more detail now</button></div>}
+    <div className="intake-choice-finished"><h2>The next step is your assessment</h2><p>Your visa position, work and family details give our advisers a fuller picture and help them prepare a more relevant response. You can answer what you know and save the rest for later.</p><button type="button" className="btn dark" onClick={onContinue} disabled={saving}>{saving?'Opening…':'Continue to assessment'}</button><button type="button" className="btn ghost" onClick={onSave} disabled={saving}>{saving?'Sending…':'Email me a link for later'}</button><p className="muted">If you prefer to stop here, you can close this page. Your initial enquiry has already been received.</p></div>
     <p className="guided-urgent-note">For an urgent deadline or immediate visa issue, please contact <a href="mailto:immigration@turnerhopkins.co.nz">immigration@turnerhopkins.co.nz</a>.</p>
   </div>;
 }
