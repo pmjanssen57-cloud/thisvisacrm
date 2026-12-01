@@ -1,3 +1,4 @@
+import { JOURNEY_EMAIL_TEMPLATES } from './_intake-journey.mjs';
 import { validateApprovalEdit } from './_intake-pathways.mjs';
 import { ensureFollowupSchema, followupOperations } from './_seminar-followup.mjs';
 import { seminarOperations, dispatchReminders } from './_seminar-reminders.mjs';
@@ -95,6 +96,7 @@ const DEFAULT_CONSULTATION_TYPES = [
 ];
 
 const DEFAULT_EMAIL_TEMPLATES = [
+  ...JOURNEY_EMAIL_TEMPLATES,
   {
     key: 'contact_intake_invite',
     name: 'Contact form - assessment invite',
@@ -2657,7 +2659,7 @@ async function readActiveIntakeDrafts(database = db()) {
 }
 
 async function pruneExpiredIntakeDrafts(database = db()) {
-  const rows = await database.sql`SELECT id, uploaded_files FROM intake_drafts WHERE (status = 'Draft' AND expires_at <= NOW()) OR (status = 'Submitted' AND updated_at < NOW() - INTERVAL '30 days') ORDER BY updated_at ASC LIMIT 50`;
+  const rows = await database.sql`SELECT id, uploaded_files,submitted_intake_id FROM intake_drafts WHERE (status = 'Draft' AND expires_at <= NOW()) OR (status = 'Submitted' AND updated_at < NOW() - INTERVAL '30 days') ORDER BY updated_at ASC LIMIT 50`;
   if (!rows.length) return;
   const store = getStore({ name: 'intake-uploads', consistency: 'strong' });
   for (const row of rows) {
@@ -2665,7 +2667,7 @@ async function pruneExpiredIntakeDrafts(database = db()) {
     // record, so only purge Blob files for genuinely abandoned/expired drafts.
     const statusRows = await database.sql`SELECT status FROM intake_drafts WHERE id=${row.id} LIMIT 1`;
     const status = statusRows[0]?.status || 'Draft';
-    if (status === 'Draft') {
+    if (status === 'Draft' && !row.submitted_intake_id) {
       const uploads = row.uploaded_files && typeof row.uploaded_files === 'object' ? row.uploaded_files : {};
       for (const item of Object.values(uploads)) {
         if (!item?.blobKey) continue;
@@ -3924,10 +3926,10 @@ async function sendIntakeDraftReminderEmail(draftId = '', authUser = null) {
 async function deleteIntakeDraft(draftId = '') {
   const id = nullableUuid(draftId);
   if (!id) throw new Error('Incomplete assessment ID is required.');
-  const rows = await db().sql`SELECT uploaded_files FROM intake_drafts WHERE id=${id} LIMIT 1`;
+  const rows = await db().sql`SELECT uploaded_files,submitted_intake_id FROM intake_drafts WHERE id=${id} LIMIT 1`;
   const uploads = rows[0]?.uploaded_files && typeof rows[0].uploaded_files === 'object' ? rows[0].uploaded_files : {};
   const store = getStore({ name: 'intake-uploads', consistency: 'strong' });
-  for (const item of Object.values(uploads)) {
+  for (const item of Object.values(rows[0]?.submitted_intake_id ? {} : uploads)) {
     if (!item?.blobKey) continue;
     try { await store.delete(item.blobKey); } catch (error) { console.warn('Unable to delete incomplete assessment upload', error?.message || error); }
   }

@@ -1,0 +1,17 @@
+.intake-first-contact,.intake-enquiry-choice{max-width:880px;margin:0 auto;padding:clamp(18px,4vw,42px)}
+.intake-first-contact h1,.intake-enquiry-choice h1{font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.15;color:#003736;margin:10px 0 16px}
+.intake-first-contact p,.intake-enquiry-choice p{font-size:1rem;line-height:1.65}
+.intake-first-intro{max-width:650px}.intake-first-reassurance{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 30px}
+.intake-first-reassurance span{padding:7px 12px;border-radius:8px;background:#e9f3f0;color:#174e45;font-size:.9rem;font-weight:600}
+.intake-first-form fieldset{min-width:0;border:0;padding:0;margin:0 0 28px}.intake-first-form legend{font-size:1.2rem;font-weight:700;color:#003736;padding:0;margin:0 0 16px}
+.intake-first-form .field{min-width:0}.intake-first-form input,.intake-first-form select,.intake-first-form textarea{font-size:1rem;min-height:46px;width:100%;box-sizing:border-box}
+.intake-first-submit{display:flex;align-items:center;flex-wrap:wrap;gap:14px}.intake-first-submit span{font-size:.9rem;color:#435a56}
+.intake-choice-check{display:grid;place-items:center;background:#dceee6;color:#145443;width:56px;height:56px;border-radius:50%;font-size:1.8rem;margin-bottom:22px}
+.intake-choice-options{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:30px 0}.intake-choice-options section{border:1px solid #c5d7d1;border-radius:14px;padding:24px;display:flex;flex-direction:column;align-items:flex-start}.intake-choice-options section:last-child{background:#eef5f2}.intake-choice-options h2,.intake-choice-finished h2{font-size:1.3rem;color:#003736;margin-top:0}.intake-choice-options p{flex:1}.intake-choice-finished{margin:28px 0;padding:24px;background:#eef5f2;border-radius:12px}.intake-choice-finished button{margin:8px 8px 0 0}
+.intake-journey-received{margin:0 0 20px;padding:14px 18px;background:#e9f3f0;border-left:4px solid #23785c;border-radius:8px;color:#164b3e;font-size:1rem;line-height:1.6}.intake-journey-received strong{display:block}.intake-journey-badge{display:inline-flex;align-items:center;padding:5px 9px;border-radius:7px;background:#e7f1ec;color:#174e45;font-size:.8rem;line-height:1.4;font-weight:600;white-space:normal}
+.guided-intake-shell .intake-thanks-card{min-width:0;box-sizing:border-box;grid-template-columns:minmax(0,1fr)}
+.guided-intake-shell .intake-thanks-card>*{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.guided-intake-shell .guided-next-steps{width:100%;min-width:0;box-sizing:border-box}
+.guided-intake-shell .guided-next-steps>div{min-width:0;box-sizing:border-box}
+.guided-intake-shell .guided-urgent-note a{overflow-wrap:anywhere}
+@media(max-width:600px){.intake-choice-options{grid-template-columns:1fr}.intake-choice-options section{padding:20px}.intake-first-contact,.intake-enquiry-choice{padding:18px 10px}.intake-first-form .form-grid{grid-template-columns:1fr}.intake-first-submit{align-items:stretch;flex-direction:column}.intake-first-submit button,.intake-choice-options button{width:100%}.intake-enquiry-choice button{white-space:normal}.intake-first-contact .intake-recovery-banner{flex-direction:column;align-items:stretch}}

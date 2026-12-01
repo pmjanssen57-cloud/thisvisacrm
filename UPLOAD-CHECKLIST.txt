@@ -1,9 +1,40 @@
-THiS CRM v0.18.22 — Upload checklist
+THiS CRM v0.18.23 — Installation
 
-1. Extract THiS-CRM-v0.18.22.zip and upload all files to the existing thisvisacrm repository, replacing matching files.
-2. Keep package.json, yarn.lock and netlify.toml at the root.
-3. Wait for Netlify to finish, then refresh or reopen the CRM.
-4. Confirm the light string is gone, the sidebar snowman waves, and the banner candy canes sway.
-5. Turn off disables the decoration. Reduced-motion settings stop the animations.
+1. Deploy the CRM update first.
+   Extract THiS-CRM-v0.18.23.zip. Upload its contents to the existing thisvisacrm
+   repository, replacing matching files. Keep package.json, yarn.lock and
+   netlify.toml at the repository root, and retain the complete netlify, src,
+   public and scripts folders. Do not upload it as a nested release folder.
+   Let the existing Netlify site finish building and deploying.
 
-No migration, environment setting or dependency change is required.
+2. Keep the existing email settings.
+   In CRM Settings, confirm Assessment form submissions includes the staff who
+   should receive initial enquiries and completed optional assessments. The
+   existing Microsoft Graph email environment settings are reused. No new
+   secret or environment variable is required. A small additive database
+   migration is included; the intake function also creates these schema
+   additions automatically on first use. Existing enquiry data is retained.
+
+3. Replace the Squarespace embed.
+   Edit the /assessment page and its existing intake Code Block.
+   Select HTML and turn Display Source OFF.
+   Replace the old block with the ENTIRE contents of
+   squarespace-two-stage-enquiry-v0.18.23.html (or the matching .txt download).
+   Save the page. Do not keep both old and new intake embeds on the same page.
+   The embed continues to use https://thisvisacrm.netlify.app/intake.
+   Check the saved public page outside the Squarespace editor, where scripts
+   and iframe behaviour can be restricted.
+
+4. Check the deployed flow using an identifiable test enquiry.
+   Send the short enquiry and confirm it appears once under Enquiries & Intake
+   > Intake with Initial enquiry received. Confirm the staff notification.
+   Finish here should not require more answers.
+   Continue a second test into the optional questions. Enter a few answers,
+   wait for the save indication, then leave. Confirm the same enquiry shows
+   Further assessment started and the additional answers.
+   Complete it and confirm Further assessment completed on the same record,
+   with one completion notification. Check an emailed continuation link and
+   the page on a phone. No real client data is needed for these checks.
+
+The supplied files are ready for deployment. This build session did not change
+your live CRM, database, notification recipients or Squarespace page.

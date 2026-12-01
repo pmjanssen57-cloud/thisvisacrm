@@ -2,7 +2,7 @@ const NOTIFICATION_TYPES = [
   {
     key: 'assessment_form_internal_notification',
     label: 'Assessment form submissions',
-    description: 'A full guided assessment questionnaire has been submitted.',
+    description: 'Initial enquiries and completed optional assessments from the guided intake form.',
     defaultMode: 'configured',
   },
   {

@@ -1,5 +1,24 @@
-THiS CRM v0.18.22 — Validation
+THiS CRM v0.18.23 — Validation
 
-PASS production build and PWA validation.
-PASS synthetic-data browser checks: compact banner, no light string, visible snowman and running wave animation, swaying candy canes, three mobile widths, Off persistence, Automatic/On choices, reduced motion and print exclusion.
-The archive and source are checked against v0.18.21. All backend, schema and dependency files remain unchanged. No live data or deployment changes.
+PASS Node 20.19.0 production build.
+PASS installed-app/PWA validation.
+PASS 16 backend integration tests with PGlite and synthetic email/Blob services.
+PASS 4 Squarespace embedding tests (token forwarding, trusted origin/frame,
+invalid height rejection, height request on load and resize).
+PASS Website Studio regression tests (see validation-intake-v0.18.23 logs).
+PASS browser flow using synthetic records: short enquiry, Finish here,
+optional continuation, captured work answer at step 6 (71%), restored progress,
+assessment completion and continued access to an already submitted link.
+PASS embedded 320px layout inspection, including corrected confirmation layout.
+
+The browser's partial-state check showed one enquiry and one initial
+notification; completion adds one assessment notification on that same record.
+No real client data or external email delivery was used.
+
+Unchanged: dependencies, yarn.lock, netlify.toml, existing migrations and
+unrelated application files. Full archive integrity and preservation details
+are in verification-report.json alongside the downloadable release.
+
+Limits: not deployed. Actual Netlify scheduling, production PostgreSQL,
+Microsoft delivery and the public Squarespace page need a post-deployment
+check. The iframe source remains https://thisvisacrm.netlify.app/intake.

@@ -1,0 +1,64 @@
+THiS CRM v0.18.23 — Initial enquiry, optional assessment
+
+Built from the local v0.18.22 release. Not deployed by this session.
+
+VISITOR EXPERIENCE
+The /intake page now begins with a short enquiry. Name, valid email, immigration
+goal, a brief message and two explicit acknowledgements are required. Location,
+citizenship, phone, visa information and urgency can also be supplied. No CV,
+work history, family history or documents are required at this stage.
+
+Pressing Send enquiry creates a durable CRM enquiry and queues a staff
+notification. Typing into the initial screen does not send anything to the CRM.
+The confirmation offers Finish here or Add more detail. The assessment is
+optional. Its answers are saved to the SAME enquiry, including when the person
+leaves partway through. CVs selected during the assessment are also linked to
+the enquiry. Finish here can email a continuation link without starting the
+assessment. Email links retain the existing 30-day expiry/renewal behaviour.
+
+STAFF EXPERIENCE
+New records appear in Enquiries & Intake > Intake, with these separate stages:
+  Initial enquiry received
+  Further assessment started
+  Further assessment completed
+The existing staff status, assignment and notes are retained during autosaves.
+The detail view shows the original short enquiry and saved additional answers.
+An initial-only enquiry is not counted as an abandoned optional assessment.
+The linked initial enquiry is excluded from the draft's duplicate flags.
+Percentages describe progress through stages, not the proportion of questions
+answered. The displayed queue is not a historical conversion-rate report.
+
+NOTIFICATIONS
+Both first-contact and completed-assessment notifications use the existing
+Assessment form submissions recipients in Settings. There is no notification
+for ordinary progress saves. The two email templates are separately editable.
+Events are recorded separately from the enquiry so retries do not create new
+records or resend a successfully recorded notification. Failed deliveries are
+retried by a Netlify scheduled function every 15 minutes. Existing Microsoft
+Graph settings must remain configured. If that recipient category is disabled,
+the initial enquiry is still saved, without sending an email.
+
+DATA AND COMPATIBILITY
+Adds initial_submission_key and the intake_journey_notifications table through
+an idempotent migration and runtime schema setup. No existing records are
+rewritten by the migration. Continuation authority uses a random token stored
+only as a hash on the server; a record ID or email address cannot grant access.
+Expired, deleted or rotated links cannot silently create a replacement draft.
+Older saves from the same page cannot overwrite newer answers. Deleting or
+expiring a linked draft retains the captured enquiry and its attached CVs.
+Existing contact forms and legacy valid saved-assessment links are supported.
+No dependency or environment-variable additions. Existing festive UI retained.
+
+INSTALL
+See UPLOAD-CHECKLIST.txt. Deploy the complete CRM release before replacing
+the Squarespace /assessment Code Block. Squarespace alone cannot implement
+the CRM saving and notification behaviour.
+
+VERIFICATION
+Production build on Node 20.19.0; PWA validation; 16 backend integration tests
+against local PostgreSQL-compatible storage with synthetic Microsoft/Blob
+services; 4 Squarespace embed checks; browser checks of short submission,
+finish/continue, 71% partial capture, restored progress, optional completion,
+and a 320px embedded layout. The narrow thank-you page overflow was corrected.
+No real client records or emails were used. Live Netlify deployment, real
+Microsoft delivery, and the published Squarespace page remain unverified.

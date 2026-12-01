@@ -1,3 +1,4 @@
+import { JOURNEY, INITIAL, STARTED, COMPLETED, JOURNEY_EMAIL_TEMPLATES, ensureJourneySchema, createInitialEnquiry, syncJourneyEnquiry, syncJourneyUploads, sendJourneyNotifications } from './_intake-journey.mjs';
 import { getDatabase } from '@netlify/database';
 import { getStore } from '@netlify/blobs';
 import crypto from 'node:crypto';
@@ -13,6 +14,7 @@ const INTAKE_UPLOAD_KINDS = {
 };
 
 const DEFAULT_EMAIL_TEMPLATES = [
+  ...JOURNEY_EMAIL_TEMPLATES,
   {
     key: 'assessment_form_internal_notification',
     name: 'Assessment form - internal notification',
@@ -112,6 +114,15 @@ export default async function intakeRequestHandler(request) {
     if (url.searchParams.get('upload') === '1') return await handleIntakeUpload(request, url);
     const draftAction = clean(url.searchParams.get('draft')).toLowerCase();
     if (draftAction) return await handleIntakeDraftAction(request, url, draftAction);
+    if (url.searchParams.get('journey') === 'initial') {
+      const input = await request.json().catch(() => ({}));
+      const row = await createInitialEnquiry(db(), { token:clean(input.token), input:input.payload || {}, normalise:normalisePayload, flags:buildIntakeFlags });
+      const draft = await readIntakeDraftByToken(clean(input.token));
+      if (!draft || row.status==='Archived') return json({error:'Your initial enquiry has already been received. This continuation link is no longer available. Please contact Turner Hopkins to add information.'},410);
+      if (draft && isDraftExpired(draft) && draft.status !== 'Submitted') return json({error:'This continuation link has expired. Your initial enquiry is already with our team. Please contact us if you need to add information.'},410);
+      await sendJourneyNotifications(db(),sendNewIntakeNotificationEmail,{intakeId:row.id});
+      return json({ok:true,intakeId:row.id,submitted:row.raw_payload?.initialEnquiryStage===COMPLETED,draft:draft ? publicIntakeDraft(draft,clean(input.token)) : null});
+    }
 
     const body = await request.json().catch(() => ({}));
     const resumeToken = clean(body.resumeToken);
@@ -134,10 +145,20 @@ export default async function intakeRequestHandler(request) {
     let storedDraftUploads = {};
     if (resumeToken) {
       linkedDraft = await readIntakeDraftByToken(resumeToken);
+      if (!linkedDraft) return json({error:'This continuation link is no longer available. Please contact Turner Hopkins to add information to your enquiry.'},410);
       if (linkedDraft && linkedDraft.status === 'Draft' && !isDraftExpired(linkedDraft)) {
         storedDraftUploads = normaliseStoredUploads(linkedDraft.uploaded_files || {});
       }
     }
+
+    const isJourney = linkedDraft?.raw_payload?.intakeJourney === JOURNEY;
+    if (isJourney && linkedDraft.status === 'Submitted') {
+      const [record] = await db().sql`SELECT id,raw_payload FROM intake_enquiries WHERE id=${linkedDraft.submitted_intake_id} LIMIT 1`;
+      if (!record) return json({error:'This enquiry is no longer available.'},410);
+      await sendJourneyNotifications(db(),sendNewIntakeNotificationEmail,{intakeId:record.id});
+      return json({ok:true,intakeId:record.id,uploadToken:record.raw_payload.intakeUploadToken || '',expectedUploads:record.raw_payload.intakeExpectedUploads || [],uploadedKinds:Object.keys(record.raw_payload.intakeUploads || {}),resumed:true});
+    }
+    if (isJourney && isDraftExpired(linkedDraft)) return json({error:'Your continuation link has expired. Your initial enquiry is still with our team.'},410);
 
     const requiredUploadKinds = [];
     if (payload.applicantCvExpected) requiredUploadKinds.push('applicantCv');
@@ -148,7 +169,8 @@ export default async function intakeRequestHandler(request) {
     payload.intakeUploads = storedDraftUploads;
 
     const flags = buildIntakeFlags(payload);
-    const rows = await db().sql`
+    const completedJourney = isJourney ? await syncJourneyEnquiry(db(),linkedDraft,payload,{completed:true,uploads:storedDraftUploads,flags:buildIntakeFlags,expectedUploads,uploadToken:payload.intakeUploadToken}) : null;
+    const rows = completedJourney ? [completedJourney] : await db().sql`
       INSERT INTO intake_enquiries (applicant_first_name, applicant_last_name, email, phone, current_location, citizenship, date_of_birth, current_visa_type, current_visa_expiry, target_pathway, urgency, flags, raw_payload)
       VALUES (${payload.firstName}, ${payload.lastName}, ${payload.email}, ${payload.phone}, ${payload.currentLocation}, ${payload.citizenship}, ${nullableDate(payload.dateOfBirth)}, ${payload.currentVisaType}, ${nullableDate(payload.currentVisaExpiry)}, ${payload.targetPathway}, ${payload.urgency}, CAST(${JSON.stringify(flags)} AS jsonb), CAST(${JSON.stringify(payload)} AS jsonb))
       RETURNING id, created_at
@@ -162,21 +184,29 @@ export default async function intakeRequestHandler(request) {
 
     if (!expectedUploads.length) {
       try {
-        await markAndSendNewIntakeNotification({ intakeId, payload, flags, createdAt: rows[0]?.created_at });
+        if (isJourney) await sendJourneyNotifications(db(),sendNewIntakeNotificationEmail,{intakeId});
+        else await markAndSendNewIntakeNotification({ intakeId, payload, flags, createdAt: rows[0]?.created_at });
       } catch (notifyError) {
         console.warn('New intake notification email failed', notifyError?.message || notifyError);
       }
     }
 
-    return json({ ok: true, intakeId, uploadToken: payload.intakeUploadToken, expectedUploads, uploadedKinds: Object.keys(storedDraftUploads) });
+    return json({ ok: true, intakeId, uploadToken: completedJourney?.raw_payload?.intakeUploadToken ?? payload.intakeUploadToken, expectedUploads:completedJourney?.raw_payload?.intakeExpectedUploads ?? expectedUploads, uploadedKinds: Object.keys(completedJourney?.raw_payload?.intakeUploads || storedDraftUploads) });
   } catch (error) {
     console.error(error);
-    return json({ error: 'Intake submission failed', detail: String(error?.message || error) }, 500);
+    return json({ error: error?.statusCode ? String(error.message) : 'Intake submission failed', detail: String(error?.message || error) }, error?.statusCode || 500);
   }
 }
 
 
 async function handleIntakeDraftAction(request, url, action) {
+  if (action === 'email-link') {
+    const body=await request.json().catch(()=>({}));
+    const token=clean(body.token), row=await readIntakeDraftByToken(token);
+    if (!row || row.status!=='Draft' || isDraftExpired(row)) return json({error:'This continuation link is no longer available. Your initial enquiry is already with our team.'},410);
+    const emailSent=await sendIntakeResumeEmail(row,token);
+    return json({ok:true,emailSent});
+  }
   if (action === 'save') {
     const body = await request.json().catch(() => ({}));
     return await saveIntakeDraft(body);
@@ -239,6 +269,9 @@ function publicIntakeDraft(row = {}, token = '') {
 
 async function saveIntakeDraft(input = {}) {
   const payload = normalisePayload(input.payload || {});
+  const saveSession=/^[A-Za-z0-9_-]{10,120}$/.test(input.saveSession || '') ? input.saveSession : null;
+  const saveSequence=Number.isSafeInteger(input.saveSequence) && input.saveSequence>=0 ? input.saveSequence : 0;
+  if (saveSession) Object.assign(payload,{draftSaveSession:saveSession,draftSaveSequence:saveSequence});
   const email = clean(payload.email).toLowerCase();
   if (!payload.firstName || !payload.lastName || !email || !isValidEmailAddress(email)) {
     return json({ error: 'A valid first name, last name and email are required before the assessment can be saved.' }, 400);
@@ -248,6 +281,7 @@ async function saveIntakeDraft(input = {}) {
   const suppliedToken = clean(input.token);
   let token = suppliedToken;
   let row = suppliedToken ? await readIntakeDraftByToken(suppliedToken) : null;
+  if (suppliedToken && !row) return json({error:'This continuation link is no longer available. Please contact Turner Hopkins if you need to add information.'},410);
   if (row && row.status !== 'Draft') return json({ error: 'This saved assessment is no longer available for editing.' }, 409);
   if (row && isDraftExpired(row)) return json({ error: 'This saved assessment link has expired.' }, 410);
   if (!row) {
@@ -261,11 +295,19 @@ async function saveIntakeDraft(input = {}) {
   } else {
     const rows = await db().sql`
       UPDATE intake_drafts
-         SET applicant_first_name = ${payload.firstName}, applicant_last_name = ${payload.lastName}, email = ${email}, current_step = ${currentStep}, progress_percent = ${progressPercent}, raw_payload = CAST(${JSON.stringify(payload)} AS jsonb), expires_at = NOW() + INTERVAL '30 days', updated_at = NOW()
-       WHERE id = ${row.id}
+         SET applicant_first_name = ${payload.firstName}, applicant_last_name = ${payload.lastName}, email = ${email}, current_step = ${currentStep}, progress_percent = ${progressPercent}, raw_payload = raw_payload || CAST(${JSON.stringify(payload)} AS jsonb), expires_at = NOW() + INTERVAL '30 days', updated_at = NOW()
+       WHERE id = ${row.id} AND status='Draft' AND expires_at>NOW()
+         AND (${saveSession}::text IS NULL OR raw_payload->>'draftSaveSession' IS DISTINCT FROM ${saveSession} OR COALESCE((raw_payload->>'draftSaveSequence')::bigint,0)<=${saveSequence})
        RETURNING id, resume_token_hash, status, applicant_first_name, applicant_last_name, email, current_step, progress_percent, raw_payload, uploaded_files, expires_at, resume_email_sent_at, submitted_intake_id, created_at, updated_at`;
+    if (!rows[0]) {
+      const latest=await readIntakeDraftByToken(token);
+      if (!latest || latest.status!=='Draft') return json({error:'This assessment is no longer available for editing.'},409);
+      return json({ok:true,draft:publicIntakeDraft(latest,token),emailSent:false});
+    }
     row = rows[0];
   }
+  await syncJourneyEnquiry(db(),row,payload,{uploads:normaliseStoredUploads(row.uploaded_files || {}),flags:buildIntakeFlags});
+  if (row.raw_payload?.intakeJourney === JOURNEY) await db().sql`UPDATE intake_drafts SET raw_payload=jsonb_set(raw_payload,'{initialEnquiryStage}',to_jsonb(${STARTED}::text)) WHERE id=${row.id}`;
   let emailSent = false;
   if (input.sendResumeEmail) emailSent = await sendIntakeResumeEmail(row, token);
   const refreshed = await readIntakeDraftByToken(token);
@@ -305,6 +347,7 @@ async function handleIntakeDraftUpload(request, url) {
   }
   const uploads = { ...currentUploads, [kind]: metadata };
   await db().sql`UPDATE intake_drafts SET uploaded_files = CAST(${JSON.stringify(uploads)} AS jsonb), expires_at = NOW() + INTERVAL '30 days', updated_at = NOW() WHERE id = ${draft.id}`;
+  await syncJourneyUploads(db(),draft,uploads);
   return json({ ok: true, upload: publicUploadMetadata(metadata) });
 }
 
@@ -319,6 +362,7 @@ async function removeIntakeDraftUpload(token = '', kind = '') {
     try { await getStore({ name: INTAKE_UPLOAD_STORE, consistency: 'strong' }).delete(previous.blobKey); } catch (error) { console.warn('Unable to delete intake draft upload', error?.message || error); }
   }
   await db().sql`UPDATE intake_drafts SET uploaded_files = CAST(${JSON.stringify(uploads)} AS jsonb), updated_at = NOW() WHERE id = ${draft.id}`;
+  await syncJourneyUploads(db(),draft,uploads);
   return json({ ok: true, removedKind: kind });
 }
 
@@ -416,9 +460,10 @@ async function handleIntakeUpload(request, url) {
   const store = getStore({ name: INTAKE_UPLOAD_STORE, consistency: 'strong' });
   await store.set(blobKey, buffer, { metadata: { intakeId, kind, fileName, fileType } });
 
-  const uploads = { ...(payload.intakeUploads || {}), [kind]: metadata };
-  const nextPayload = { ...payload, intakeUploads: uploads, [kind]: metadata };
-  await database.sql`UPDATE intake_enquiries SET raw_payload = CAST(${JSON.stringify(nextPayload)} AS jsonb), updated_at = NOW() WHERE id = ${intakeId}`;
+  const [updated] = await database.sql`UPDATE intake_enquiries SET raw_payload =
+    jsonb_set(raw_payload,'{intakeUploads}',COALESCE(raw_payload->'intakeUploads','{}'::jsonb) || CAST(${JSON.stringify({[kind]:metadata})} AS jsonb)) || CAST(${JSON.stringify({[kind]:metadata})} AS jsonb),
+    updated_at=NOW() WHERE id=${intakeId} RETURNING raw_payload`;
+  const nextPayload=updated.raw_payload;
 
   await maybeSendIntakeNotificationAfterUploads({ intakeId, payload: nextPayload, flags: row.flags || buildIntakeFlags(nextPayload), createdAt: row.created_at });
   return json({ ok: true, upload: publicUploadMetadata(metadata) });
@@ -468,6 +513,7 @@ function isAllowedIntakeUpload(fileName = '', fileType = '') {
 }
 
 async function maybeSendIntakeNotificationAfterUploads({ intakeId = '', payload = {}, flags = {}, createdAt = '' } = {}) {
+  if (payload.intakeJourney === JOURNEY) return await sendJourneyNotifications(db(),sendNewIntakeNotificationEmail,{intakeId});
   const expected = Array.isArray(payload.intakeExpectedUploads) ? payload.intakeExpectedUploads : [];
   if (!expected.length) return false;
   if (payload.intakeNotificationSentAt) return false;
@@ -480,8 +526,7 @@ async function maybeSendIntakeNotificationAfterUploads({ intakeId = '', payload 
 async function markAndSendNewIntakeNotification({ intakeId = '', payload = {}, flags = {}, createdAt = '' } = {}) {
   const sent = await sendNewIntakeNotificationEmail({ intakeId, payload, flags, createdAt });
   if (sent && nullableUuidValue(intakeId)) {
-    const nextPayload = { ...payload, intakeNotificationSentAt: new Date().toISOString() };
-    await db().sql`UPDATE intake_enquiries SET raw_payload = CAST(${JSON.stringify(nextPayload)} AS jsonb), updated_at = NOW() WHERE id = ${intakeId}`;
+    await db().sql`UPDATE intake_enquiries SET raw_payload = jsonb_set(raw_payload,'{intakeNotificationSentAt}',to_jsonb(${new Date().toISOString()}::text)), updated_at = NOW() WHERE id = ${intakeId}`;
   }
   return sent;
 }
@@ -490,6 +535,11 @@ function db() {
   const connectionString = process.env.NETLIFY_DB_URL || process.env.NETLIFY_DATABASE_URL || process.env.DATABASE_URL;
   if (connectionString) return getDatabase({ connectionString });
   return getDatabase();
+}
+
+export async function retryJourneyNotifications() {
+  await ensureIntakeSchema();
+  return await sendJourneyNotifications(db(),sendNewIntakeNotificationEmail);
 }
 
 async function ensureIntakeSchema() {
@@ -552,6 +602,7 @@ async function ensureIntakeSchema() {
   await database.sql`CREATE INDEX IF NOT EXISTS idx_intake_drafts_email ON intake_drafts(LOWER(email))`;
   await database.sql`CREATE INDEX IF NOT EXISTS idx_intake_drafts_expires_at ON intake_drafts(expires_at)`;
   await database.sql`CREATE INDEX IF NOT EXISTS idx_intake_drafts_reminder_sent ON intake_drafts(reminder_email_sent_at) WHERE reminder_email_sent_at IS NOT NULL`;
+  await ensureJourneySchema(database);
 }
 
 function normalisePayload(input = {}) {
@@ -784,7 +835,8 @@ async function sendNewIntakeNotificationEmail({ intakeId = '', payload = {}, fla
   const fallbackSubject = `${isContact ? 'New contact form submitted' : 'New intake questionnaire submitted'} - ${[payload.firstName, payload.lastName].filter(Boolean).join(' ') || 'Unnamed enquiry'}`;
   const fallbackBody = buildNewIntakeNotificationBody({ intakeId, payload, flags, createdAt });
   const summary = buildIntakeSummaryText(payload);
-  const templateKey = isContact ? 'contact_form_internal_notification' : 'assessment_form_internal_notification';
+  const journeyTemplate = payload.intakeJourney === JOURNEY ? JOURNEY_EMAIL_TEMPLATES.find(item => item.key === (payload.initialEnquiryStage === INITIAL ? 'initial_enquiry_internal_notification' : 'assessment_completed_internal_notification')) : null;
+  const templateKey = journeyTemplate?.key || (isContact ? 'contact_form_internal_notification' : 'assessment_form_internal_notification');
   const flagText = reviewFlagLabels(flags).join(', ');
   const templateDraft = await buildEmailFromTemplate(templateKey, {
     formKind: isContact ? 'New contact form' : 'New intake questionnaire',
@@ -797,7 +849,7 @@ async function sendNewIntakeNotificationEmail({ intakeId = '', payload = {}, fla
     flagLine: flagText ? `Review flags: ${flagText}` : '',
     intakeId,
     summary,
-  }, { subject: fallbackSubject, bodyText: fallbackBody });
+  }, { subject: journeyTemplate ? journeyTemplate.subject.replace('{{applicantName}}',fullName(payload)||'Applicant') : fallbackSubject, bodyText: journeyTemplate ? `${payload.initialEnquiryStage}.\n\n${summary}\n\nReview the existing enquiry in THiS CRM > Enquiries & Intake > Intake.` : fallbackBody });
   const subject = templateDraft.subject;
   const bodyText = templateDraft.bodyText;
   const bodyHtml = templateDraft.bodyHtml;
@@ -1002,7 +1054,7 @@ function formatSummaryValue(value) {
           entry.includedInApplication ? `Included: ${entry.includedInApplication}` : '',
           entry.custodyIssues ? `Custody / guardianship issue: ${entry.custodyIssues}` : '',
         ].filter(Boolean);
-        return `${index + 1}. ${parts.join(' · ')}`;
+        return `${index + 1}. ${parts.join(' Â· ')}`;
       }
       return `${index + 1}. ${entry}`;
     }).join('\n');
