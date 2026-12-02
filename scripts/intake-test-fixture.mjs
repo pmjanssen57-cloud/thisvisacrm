@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 
 export async function createIntakeFixture() {
   const pg=new PGlite(),files=new Map(),mail=[];
+  await pg.exec("CREATE TABLE advisers(id UUID PRIMARY KEY,name TEXT,email TEXT,active BOOLEAN); INSERT INTO advisers VALUES('00000000-0000-4000-8000-000000000011','Alex Adviser','private-alex@example.test',TRUE),('00000000-0000-4000-8000-000000000012','Morgan Adviser','private-morgan@example.test',TRUE),('00000000-0000-4000-8000-000000000013','Former Adviser','private-former@example.test',FALSE)");
   const options={failMail:false};
   const db={sql:async(strings,...params)=>{
     const sql=strings.reduce((out,part,i)=>out+part+(i<params.length?'$'+(i+1):''),'');
@@ -35,7 +36,8 @@ export async function createIntakeFixture() {
     return {status:response.status,...await response.json()};
   };
   await call('',{});
-  return {pg,db,mail,files,options,call,retry:handlerModule.retryJourneyNotifications,
+  const getAdvisers=async()=>{const response=await handlerModule.default(new Request('http://localhost/.netlify/functions/intake?advisers=1'));return {status:response.status,...await response.json()};};
+  return {pg,db,mail,files,options,call,getAdvisers,retry:handlerModule.retryJourneyNotifications,
     token:()=>crypto.randomBytes(32).toString('base64url'),
     basic:{firstName:'Ava',lastName:'Example',email:'ava@example.test',currentLocation:'New Zealand',citizenship:'United Kingdom',targetPathway:'Work in New Zealand',isInNewZealand:'Yes',currentVisaType:'Work visa',currentVisaExpiry:'2027-06-30',helpNeeded:'I would like to understand my residence options.',consentToContact:true,privacyAcknowledged:true},
     async close(){globalThis.fetch=oldFetch;for(const [key,value]of Object.entries(oldEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}await pg.close();},

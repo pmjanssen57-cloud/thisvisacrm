@@ -1,3 +1,4 @@
+import { DIRECTED, resolveAssessmentEntry } from './_intake-entry.mjs';
 import crypto from 'node:crypto';
 
 export const JOURNEY = 'two-stage';
@@ -10,6 +11,8 @@ const asObject = value => value && typeof value === 'object' && !Array.isArray(v
 const date = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : null;
 
 export const JOURNEY_EMAIL_TEMPLATES = [
+  {key:'directed_assessment_started_internal_notification',name:'Directed assessment started',description:'An applicant reports an adviser invitation and starts a full assessment.',subject:'Directed assessment started - {{applicantName}}',bodyText:'A directed assessment is in progress.\nInvited by: {{invitedByAdviser}}\nApplicant: {{applicantName}}\nEmail: {{email}}\n{{flagLine}}\n\n{{summary}}\n\nReview this in THiS CRM > Enquiries & Intake > Intake.',placeholders:['applicantName','email','flagLine','summary','invitedByAdviser']},
+  {key:'directed_assessment_submitted_internal_notification',name:'Directed assessment submitted',description:'An adviser-directed assessment has been submitted.',subject:'Directed assessment submitted - {{applicantName}}',bodyText:'A directed assessment has been submitted.\nInvited by: {{invitedByAdviser}}\nApplicant: {{applicantName}}\nEmail: {{email}}\n{{flagLine}}\n\n{{summary}}\n\nReview the same record in THiS CRM > Enquiries & Intake > Intake.',placeholders:['applicantName','email','flagLine','summary','invitedByAdviser']},
   { key: 'initial_enquiry_internal_notification', name: 'Initial enquiry received', description: 'First contact received before the optional assessment.', subject: 'Initial enquiry received - {{applicantName}}', bodyText: 'A new initial enquiry has been received. The optional assessment may follow.\n\nApplicant: {{applicantName}}\nEmail: {{email}}\nPhone: {{phone}}\n{{flagLine}}\n\n{{summary}}\n\nReview this in THiS CRM > Enquiries & Intake > Intake.', placeholders: ['applicantName','email','phone','flagLine','summary'] },
   { key: 'assessment_completed_internal_notification', name: 'Further assessment completed', description: 'Optional assessment completed on an existing enquiry.', subject: 'Further assessment completed - {{applicantName}}', bodyText: 'The optional assessment has been completed on an existing enquiry.\n\nApplicant: {{applicantName}}\nEmail: {{email}}\nPhone: {{phone}}\n{{flagLine}}\n\n{{summary}}\n\nReview the updated record in THiS CRM > Enquiries & Intake > Intake.', placeholders: ['applicantName','email','phone','flagLine','summary'] },
 ];
@@ -28,14 +31,19 @@ export async function ensureJourneySchema(db) {
 // Its hash is also the idempotency key; knowing an enquiry UUID grants no write access.
 export async function createInitialEnquiry(db, { token, input, normalise, flags }) {
   if (!tokenPattern.test(token || '')) throw Object.assign(new Error('Please reload the form and try again.'), { statusCode: 400 });
-  const allowed = ['firstName','lastName','email','phone','preferredContactMethod','citizenship','currentLocation','targetPathway','isInNewZealand','currentVisaType','currentVisaExpiry','urgency','urgentDeadline','helpNeeded','consentToContact','privacyAcknowledged'];
+  const existingKey=tokenHash(token);
+  const [existingRecord]=await db.sql`SELECT id,raw_payload,status,created_at FROM intake_enquiries WHERE initial_submission_key=${existingKey} LIMIT 1`;
+  if(existingRecord)return existingRecord;
+  const entry=await resolveAssessmentEntry(db,input);
+  const directed=entry.assessmentEntryMode===DIRECTED;
+  const allowed = ['firstName','lastName','email','phone','preferredContactMethod','citizenship','currentLocation','targetPathway','isInNewZealand','currentVisaType','currentVisaExpiry','urgency','urgentDeadline','helpNeeded','longTermGoal','immediateNeed','consentToContact','privacyAcknowledged'];
   const basic = Object.fromEntries(allowed.filter(key => Object.hasOwn(input,key)).map(key => [key,input[key]]));
   const payload = normalise({ ...basic, formType:'assessment', submittedVia:'THiS two-stage enquiry', intakeVersion:'v0.18.23' });
-  if (!payload.firstName || !payload.lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email) || input.consentToContact !== true || input.privacyAcknowledged !== true || !payload.targetPathway || !payload.helpNeeded) {
+  if (!payload.firstName || !payload.lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email) || input.consentToContact !== true || input.privacyAcknowledged !== true || !payload.targetPathway || (!directed && !payload.helpNeeded)) {
     throw Object.assign(new Error('Please add your name, valid email, immigration goal and a brief description, and confirm both acknowledgements.'), { statusCode: 400 });
   }
   if (payload.isInNewZealand !== 'Yes') { payload.currentVisaType=''; payload.currentVisaExpiry=''; }
-  Object.assign(payload, { intakeJourney:JOURNEY, initialEnquiryStage:INITIAL, initialEnquiryReceivedAt:new Date().toISOString(), assessmentProgressPercent:0, initialEnquiry:basic });
+  Object.assign(payload, { intakeJourney:JOURNEY, initialEnquiryStage:directed?STARTED:INITIAL, initialEnquiryReceivedAt:new Date().toISOString(), assessmentProgressPercent:directed?14:0, initialEnquiry:basic, ...entry });
   const key = tokenHash(token);
   const rows = await db.sql`
     WITH enquiry AS (
@@ -45,7 +53,7 @@ export async function createInitialEnquiry(db, { token, input, normalise, flags 
       RETURNING id,raw_payload,status,created_at
     ), draft AS (
       INSERT INTO intake_drafts(resume_token_hash,applicant_first_name,applicant_last_name,email,current_step,progress_percent,raw_payload,submitted_intake_id,expires_at)
-      SELECT ${key},${payload.firstName},${payload.lastName},${payload.email},2,0,enquiry.raw_payload,enquiry.id,NOW()+INTERVAL '30 days' FROM enquiry
+      SELECT ${key},${payload.firstName},${payload.lastName},${payload.email},2,${directed?14:0},enquiry.raw_payload,enquiry.id,NOW()+INTERVAL '30 days' FROM enquiry
       ON CONFLICT(resume_token_hash) DO NOTHING RETURNING id
     ), event AS (
       INSERT INTO intake_journey_notifications(intake_id,event_name) SELECT id,${INITIAL} FROM enquiry
@@ -118,7 +126,7 @@ export async function sendJourneyNotifications(db,send,{intakeId=null,limit=10}=
         let payload=row.raw_payload;
         if (event.event_name===COMPLETED && (payload.intakeExpectedUploads||[]).some(kind=>!payload.intakeUploads?.[kind]?.blobKey)) state='Pending';
         else {
-          if (event.event_name===INITIAL) payload={...payload.initialEnquiry,formType:'assessment',intakeJourney:JOURNEY,initialEnquiryStage:INITIAL};
+          if (event.event_name===INITIAL) payload={...payload.initialEnquiry,formType:'assessment',intakeJourney:JOURNEY,initialEnquiryStage:INITIAL,assessmentEntryMode:payload.assessmentEntryMode,invitedByAdviserId:payload.invitedByAdviserId,invitedByAdviserName:payload.invitedByAdviserName};
           const result=await send({intakeId:row.id,payload,flags:row.flags,createdAt:row.created_at});
           state=result===null?'Skipped':result?'Sent':'Failed';
         }

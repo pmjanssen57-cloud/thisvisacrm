@@ -1,5 +1,7 @@
 import StudioTemplateManager from './src/ui/StudioTemplateManager.jsx';
 import WebsiteStudio from './src/ui/WebsiteStudio.jsx';
+import AssessmentEntry, { AssessmentEntryTags } from './src/AssessmentEntry.jsx';
+import { assessmentEntryLabel, matchesAssessmentEntry, invitingAdviserOptions } from './netlify/functions/_intake-entry.mjs';
 import InitialEnquiry, { EnquiryChoice, IntakeJourneyProgress } from './src/InitialEnquiry.jsx';
 import './src/intake-journey.css';
 import { INTAKE_PATHWAYS, intakeApprovalDraft } from './netlify/functions/_intake-pathways.mjs';
@@ -5453,7 +5455,12 @@ function GuidedGoalIcon({ type }) {
 
 function IntakeFormApp() {
   const intakeShellRef = useRef(null);
-  const [journeyPhase,setJourneyPhase] = useState('initial');
+  const [journeyPhase,setJourneyPhase] = useState(()=>new URLSearchParams(window.location.search).get('resume')?'assessment':'entry');
+  const [publicAdvisers,setPublicAdvisers]=useState([]);
+  const [adviserListLoading,setAdviserListLoading]=useState(true);
+  const [adviserListError,setAdviserListError]=useState('');
+  const [adviserListReload,setAdviserListReload]=useState(0);
+  const directedCapturePromiseRef=useRef(null);
   const [draftSaveError,setDraftSaveError] = useState('');
   const initialRequestTokenRef = useRef('');
   const [form, setForm] = useState(makeBlankIntakePayload());
@@ -5485,6 +5492,7 @@ function IntakeFormApp() {
   const draftCreatePromiseRef = useRef(null);
   const intakeDraftStorageKey = 'this_guided_intake_draft_v2';
 
+  const isDirectedAssessment=form.assessmentEntryMode==='directed';
   const hasPartner = form.hasPartner === 'Yes';
   const hasChildren = form.hasChildren === 'Yes';
   const isInNewZealand = form.isInNewZealand === 'Yes';
@@ -5527,6 +5535,21 @@ function IntakeFormApp() {
     'The silver fern has long been a New Zealand symbol — a small marker of the path ahead.',
     'Some health, character and visa-history issues can still be managed if they are identified early.',
   ];
+
+  useEffect(()=>{
+    if(journeyPhase!=='entry')return undefined;
+    let cancelled=false;setAdviserListLoading(true);setAdviserListError('');
+    fetch('/.netlify/functions/intake?advisers=1').then(async response=>{
+      const body=await readJsonResponse(response);if(!response.ok)throw new Error('Adviser lookup unavailable');
+      if(!cancelled)setPublicAdvisers(Array.isArray(body.advisers)?body.advisers:[]);
+    }).catch(()=>{if(!cancelled)setAdviserListError('We could not load the adviser names. You can choose I’m not sure or try again.');}).finally(()=>{if(!cancelled)setAdviserListLoading(false);});
+    return ()=>{cancelled=true;};
+  },[journeyPhase,adviserListReload]);
+
+  function startDirectedAssessment(id,name) {
+    setForm(current=>({...current,assessmentEntryMode:'directed',invitedByAdviserId:id,invitedByAdviserName:name}));
+    setStep(1);setError('');setSubmissionStatus('');setJourneyPhase('assessment');scrollFormTop();
+  }
 
   useEffect(() => {
     const embedded = window.parent !== window;
@@ -5599,12 +5622,13 @@ function IntakeFormApp() {
   useEffect(() => {
     if (submitted || paused || resumeLoading || journeyPhase !== 'assessment' || step < 2) return undefined;
     if (!form.firstName || !form.lastName || !isValidIntakeEmailAddress(form.email)) return undefined;
-    const timer = window.setTimeout(() => { saveAssessmentDraft({ silent: true }).then(()=>setDraftSaveError('')).catch(() => setDraftSaveError('Your latest additional answers could not be saved. Please check your connection and try Save & finish later. Your initial enquiry has already been received.')); }, 1100);
+    if(isDirectedAssessment && (!form.consentToContact || !form.privacyAcknowledged))return undefined;
+    const timer = window.setTimeout(() => { saveAssessmentDraft({ silent: true }).then(()=>setDraftSaveError('')).catch(() => setDraftSaveError('Your latest answers could not be saved. Please check your connection and try Save & finish later. Any previously saved answers are retained.')); }, 1100);
     return () => window.clearTimeout(timer);
   }, [form, step, submitted, paused, resumeLoading,journeyPhase]);
 
   useEffect(() => {
-    if (journeyPhase !== 'assessment' || submitted || paused || !draftResumeToken) return undefined;
+    if (journeyPhase !== 'assessment' || submitted || paused || !draftResumeToken || (isDirectedAssessment && (!form.consentToContact || !form.privacyAcknowledged))) return undefined;
     const flush=()=>{
       const body=JSON.stringify({token:draftResumeToken,payload:form,step,saveSession:draftSaveSessionRef.current,saveSequence:++draftSaveSeqRef.current});
       if (new TextEncoder().encode(body).length < 60000) fetch('/.netlify/functions/intake?draft=save',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:true}).catch(()=>{});
@@ -5825,6 +5849,17 @@ function IntakeFormApp() {
     setCvState((current) => ({ ...current, [kind]: { status, message } }));
   }
 
+  async function captureDirectedAssessment() {
+    if(!initialRequestTokenRef.current){const bytes=crypto.getRandomValues(new Uint8Array(32));initialRequestTokenRef.current=btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');}
+    const token=initialRequestTokenRef.current;
+    try {localStorage.setItem(intakeDraftStorageKey,JSON.stringify({initialRequestToken:token,journeyPhase:'assessment',form,step,uploads:draftUploads,savedAt:new Date().toISOString()}));}catch{}
+    const response=await fetch('/.netlify/functions/intake?journey=initial',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token,payload:form})});
+    const body=await readJsonResponse(response);if(!response.ok || !body.draft?.token)throw new Error(body.error || 'Your assessment could not be saved. Please try again.');
+    const draft=body.draft;draftResumeTokenRef.current=draft.token;setDraftResumeToken(draft.token);
+    setForm(current=>({...current,intakeJourney:draft.payload.intakeJourney,assessmentEntryMode:draft.payload.assessmentEntryMode,invitedByAdviserId:draft.payload.invitedByAdviserId,invitedByAdviserName:draft.payload.invitedByAdviserName}));
+    return draft;
+  }
+
   async function saveAssessmentDraft({ sendResumeEmail = false, silent = false } = {}) {
     const firstName = String(form.firstName || '').trim();
     const lastName = String(form.lastName || '').trim();
@@ -5833,9 +5868,12 @@ function IntakeFormApp() {
       if (!silent) throw new Error('Please add your first name, last name and a valid email before saving for later.');
       return null;
     }
+    if(isDirectedAssessment && (!form.consentToContact || !form.privacyAcknowledged)){
+      if(!silent)throw new Error('Please confirm both acknowledgements so we can save your assessment.');return null;
+    }
     const seq = ++draftSaveSeqRef.current;
     if (!silent) setDraftSaving(true);
-    const existingToken = draftResumeTokenRef.current || draftResumeToken;
+    let existingToken = draftResumeTokenRef.current || draftResumeToken;
     const performSave = async () => {
       const response = await fetch('/.netlify/functions/intake?draft=save', {
         method: 'POST', headers: { 'content-type': 'application/json' },
@@ -5846,6 +5884,10 @@ function IntakeFormApp() {
       return body;
     };
     try {
+      if(isDirectedAssessment && !existingToken){
+        if(!directedCapturePromiseRef.current)directedCapturePromiseRef.current=captureDirectedAssessment();
+        try{existingToken=(await directedCapturePromiseRef.current).token;}finally{directedCapturePromiseRef.current=null;}
+      }
       let body;
       if (!existingToken && draftCreatePromiseRef.current) body = await draftCreatePromiseRef.current;
       else if (!existingToken) {
@@ -6043,6 +6085,7 @@ function IntakeFormApp() {
     let receipt = submissionReceipt;
     try {
       validateForm(); setSubmitting(true); setError('');
+      if(isDirectedAssessment && !draftResumeTokenRef.current)await saveAssessmentDraft({silent:false});
       if (!receipt) {
         setSubmissionStatus('Saving your questionnaire...');
         const response = await fetch('/.netlify/functions/intake', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ resumeToken: draftResumeTokenRef.current || draftResumeToken, payload: { ...form, email: String(form.email || '').trim(), intakeSubmissionKey: submissionKeyRef.current, submittedVia: 'THiS guided intake journey', intakeVersion: 'v0.17.19-assessment-review-polish' } }) });
@@ -6114,20 +6157,31 @@ function IntakeFormApp() {
     }, 80);
   }
 
-  function canLeaveCurrentStep() { if (step === 2) return validateIdentityStep(); return true; }
+  async function canLeaveCurrentStep() {
+    if(isDirectedAssessment && step===1 && !form.targetPathway){setError('Please choose your immigration goal before continuing.');return false;}
+    if(step===2){
+      if(!validateIdentityStep())return false;
+      if(isDirectedAssessment){
+        if(!form.consentToContact || !form.privacyAcknowledged){setError('Please confirm both acknowledgements before continuing.');scrollToConsentAttention();return false;}
+        try{await saveAssessmentDraft({silent:false});}catch(err){setError(err.message || String(err));return false;}
+      }
+    }
+    return true;
+  }
 
-  function jumpTo(targetStep) {
+  async function jumpTo(targetStep) {
     if (targetStep === step) return;
     if (targetStep < step) {
       setStep(targetStep);
       scrollFormTop();
       return;
     }
-    if (!canLeaveCurrentStep()) return;
+    if (!(await canLeaveCurrentStep())) return;
+    if(isDirectedAssessment && !draftResumeTokenRef.current && targetStep>2)targetStep=2;
     showTransition(targetStep);
   }
 
-  function nextStep() { if (step < steps.length && canLeaveCurrentStep()) showTransition(step + 1); }
+  async function nextStep() { if (step < steps.length && (await canLeaveCurrentStep())) showTransition(step + 1); }
 
   function previousStep() {
     if (step > 1) {
@@ -6156,6 +6210,8 @@ function IntakeFormApp() {
   const selectedGoal = goalCards.find((goal) => goal.value === form.targetPathway);
   const completedSteps = steps.filter((item) => item.id < step).length;
 
+  if(!submitted && journeyPhase==='entry')return <div className="intake-public-shell public-form-shell website-form-refresh guided-intake-shell" ref={intakeShellRef}><main className="intake-public-card public-form-card guided-intake-card"><img src={LOGO_SRC} alt="Turner Hopkins Immigration Specialists" className="intake-brand-logo"/><AssessmentEntry advisers={publicAdvisers} loading={adviserListLoading} loadError={adviserListError} onRetry={()=>setAdviserListReload(value=>value+1)} onVisitor={()=>{setForm(current=>({...current,assessmentEntryMode:'visitor'}));setJourneyPhase('initial');setError('');scrollFormTop();}} onDirected={startDirectedAssessment} hasRecovery={Boolean(localRecovery)} onRestore={restoreLocalAssessment} onDiscard={discardLocalAssessment} error={error} resumeLoading={resumeLoading}/></main></div>;
+
   if (!submitted && (journeyPhase === 'initial' || journeyPhase === 'choice')) {
     return <div className="intake-public-shell public-form-shell website-form-refresh guided-intake-shell" ref={intakeShellRef}>
       <main className="intake-public-card public-form-card guided-intake-card">
@@ -6178,7 +6234,7 @@ function IntakeFormApp() {
             <div><strong>3</strong><span>We contact you about the next step</span></div>
           </div>
           <p className="guided-urgent-note">If you have an urgent query, an INZ deadline, or an immediate visa issue, please contact us directly at <a href="mailto:immigration@turnerhopkins.co.nz">immigration@turnerhopkins.co.nz</a>.</p>
-          <button className="btn dark" type="button" onClick={() => { setForm(makeBlankIntakePayload()); setApplicantCvFile(null); setPartnerCvFile(null); setCvState({ applicantCv: { status: 'idle', message: '' }, partnerCv: { status: 'idle', message: '' } }); setSubmissionReceipt(null); setSubmissionStatus(''); setEmailError(''); setDraftResumeToken(''); draftResumeTokenRef.current = ''; setDraftUploads({}); setDraftSavedAt(''); setPaused(false); setPauseEmailSent(false); try { localStorage.removeItem(intakeDraftStorageKey); } catch {} submissionKeyRef.current = makeIntakeSubmissionKey(); setSubmitted(false); setStep(1); setJourneyPhase('initial'); initialRequestTokenRef.current=''; }}>Start another questionnaire</button>
+          <button className="btn dark" type="button" onClick={() => { setForm(makeBlankIntakePayload()); setApplicantCvFile(null); setPartnerCvFile(null); setCvState({ applicantCv: { status: 'idle', message: '' }, partnerCv: { status: 'idle', message: '' } }); setSubmissionReceipt(null); setSubmissionStatus(''); setEmailError(''); setDraftResumeToken(''); draftResumeTokenRef.current = ''; setDraftUploads({}); setDraftSavedAt(''); setPaused(false); setPauseEmailSent(false); try { localStorage.removeItem(intakeDraftStorageKey); } catch {} submissionKeyRef.current = makeIntakeSubmissionKey(); setSubmitted(false); setStep(1); setJourneyPhase('entry'); initialRequestTokenRef.current=''; }}>Start another questionnaire</button>
         </main>
       </div>
     );
@@ -6209,6 +6265,7 @@ function IntakeFormApp() {
           <div>
             <p className="guided-kicker">Turner Hopkins Immigration Specialists</p>
             <h1>Complete your assessment</h1>
+            {isDirectedAssessment && <p className="intake-directed-context">{form.invitedByAdviserId==='unknown'?'You’ve been asked to complete a full assessment.':`You’ve been asked to complete a full assessment by ${form.invitedByAdviserName || 'our team'}.`} Your answers will help our advisers review your circumstances.</p>}
             <p>Help our advisers understand your circumstances and prepare a more relevant response. You can save your progress and return later.</p>
           </div>
         </div>
@@ -6222,7 +6279,8 @@ function IntakeFormApp() {
         {resumeLoading && <div className="intake-recovery-banner loading"><div><strong>Loading your saved assessment…</strong><span>Please wait a moment.</span></div></div>}
 
         {draftSaveError && <div className="error-box" role="alert">{draftSaveError}</div>}
-        {form.intakeJourney === 'two-stage' && <><IntakeJourneyProgress stage={2}/><div className="intake-journey-received"><strong>Your initial enquiry has been received. Now tell us more about your situation.</strong>Each answer adds to the same enquiry and helps our advisers prepare. Your progress is saved as you go. If you need to pause, choose Save &amp; finish later for a secure continuation link.</div></>}
+        {!isDirectedAssessment && form.intakeJourney === 'two-stage' && <><IntakeJourneyProgress stage={2}/><div className="intake-journey-received"><strong>Your initial enquiry has been received. Now tell us more about your situation.</strong>Each answer adds to the same enquiry and helps our advisers prepare. Your progress is saved as you go. If you need to pause, choose Save &amp; finish later for a secure continuation link.</div></>}
+        {isDirectedAssessment && <div className="intake-directed-save-note"><strong>{draftResumeToken?'Your assessment is saved as you go.':'Start with your goal, then your details.'}</strong><span>{draftResumeToken?'Use Save & finish later if you need to pause.':'Once you add your contact details and confirm consent, we securely save your progress so you can return later.'}</span>{!draftResumeToken && <button type="button" className="intake-entry-retry" onClick={()=>{setJourneyPhase('entry');setError('');scrollFormTop();}}>Change invitation details</button>}</div>}
         <div className="guided-step-tabs" aria-label="Intake stages">
           {steps.map((item) => (
             <button key={item.id} type="button" className={`guided-step-tab ${step === item.id ? 'active' : ''} ${step > item.id ? 'done' : ''}`} onClick={() => jumpTo(item.id)}>
@@ -6302,7 +6360,7 @@ function IntakeFormApp() {
           )}
 
           {step === 2 && (
-            <IntakeSection title="Your details" description="These extra details are optional. You can leave anything you do not have to hand blank.">
+            <IntakeSection title="Your details" description={isDirectedAssessment ? 'Add your contact details so we can save your assessment. Required fields are marked; you can leave optional details blank.' : 'These extra details are optional. You can leave anything you do not have to hand blank.'}>
               <div className="form-grid">
                 <IntakeField label="First name" value={form.firstName} onChange={(v) => setField('firstName', v)} required />
                 <IntakeField label="Last name" value={form.lastName} onChange={(v) => setField('lastName', v)} required />
@@ -6315,7 +6373,11 @@ function IntakeFormApp() {
                 <IntakeField label="Date of birth" type="date" value={form.dateOfBirth} onChange={(v) => setField('dateOfBirth', v)} />
                 <div className="span-2"><IntakeField label="Current physical address" value={form.physicalAddress} onChange={(v) => setField('physicalAddress', v)} placeholder="Street address, suburb, city and country" /></div>
               </div>
-              <p className="intake-draft-disclosure"><FileCheck2 size={15} />{form.intakeJourney === 'two-stage' ? 'Your initial enquiry is already with our team. Additional answers are saved to it as you go. Continuation links remain available for 30 days. ' : 'Once you have entered your name and email, we securely save your progress for up to 30 days so you can continue later. '}Choose <strong>Save &amp; finish later</strong> to have a secure continuation link emailed to you.</p>
+              <p className="intake-draft-disclosure"><FileCheck2 size={15} />{isDirectedAssessment ? 'Your contact details and consent allow us to save your assessment as you go. Continuation links remain available for 30 days. ' : form.intakeJourney === 'two-stage' ? 'Your initial enquiry is already with our team. Additional answers are saved to it as you go. Continuation links remain available for 30 days. ' : 'Once you have entered your name and email, we securely save your progress for up to 30 days so you can continue later. '}Choose <strong>Save &amp; finish later</strong> to have a secure continuation link emailed to you.</p>
+              {isDirectedAssessment && <div className="intake-consent-grid">
+                <IntakeCheckbox label="I agree Turner Hopkins may contact me about this assessment." checked={form.consentToContact} onChange={value=>setField('consentToContact',value)} required/>
+                <IntakeCheckbox label="I understand this assessment does not create an adviser-client relationship." checked={form.privacyAcknowledged} onChange={value=>setField('privacyAcknowledged',value)} required/>
+              </div>}
               <IntakeFileField label="Upload CV (optional)" file={applicantCvFile} storedUpload={draftUploads.applicantCv} onChange={(file) => handleCvFile('applicantCv', file)} onRemoveStored={() => removeDraftCv('applicantCv').catch((err) => setError(err.message || String(err)))} status={cvState.applicantCv.status} statusMessage={cvState.applicantCv.message} locked={Boolean(submissionReceipt?.uploadedKinds?.includes('applicantCv'))} />
             </IntakeSection>
           )}
@@ -6557,7 +6619,7 @@ function IntakeFormApp() {
             {step < steps.length ? (
               <button className="btn dark" type="button" onClick={nextStep} disabled={submitting || draftSaving}>Next</button>
             ) : (
-              <button className="btn dark" type="submit" disabled={submitting || draftSaving}>{submitting ? (submissionReceipt ? 'Uploading...' : 'Submitting...') : (submissionReceipt ? 'Retry CV upload' : 'Submit questionnaire')}</button>
+              <button className="btn dark" type="submit" disabled={submitting || draftSaving}>{submitting ? (submissionReceipt ? 'Uploading...' : 'Submitting...') : (submissionReceipt ? 'Retry CV upload' : isDirectedAssessment ? 'Submit assessment' : 'Submit questionnaire')}</button>
             )}
           </div>
         </form>
@@ -8368,6 +8430,8 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
   const [workspaceTab, setWorkspaceTab] = useWorkspaceState('enquiries:section','contact');
   const [statusFilter, setStatusFilter] = useWorkspaceState('enquiries:statusFilter','New');
   const [contactVariantFilter, setContactVariantFilter] = useState('All');
+  const [assessmentRouteFilter,setAssessmentRouteFilter]=useState('all');
+  const [invitingAdviserFilter,setInvitingAdviserFilter]=useState('all');
   const [contactStatusFilter, setContactStatusFilter] = useWorkspaceState('enquiries:contactStatusFilter','New');
   const [feedbackStatusFilter, setFeedbackStatusFilter] = useWorkspaceState('enquiries:feedbackStatusFilter','New');
   const [query, setQuery] = useWorkspaceState('enquiries:query','');
@@ -8469,6 +8533,7 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
   });
 
   const intakeFiltered = intakeEnquiries.filter((item) => {
+    if(!matchesAssessmentEntry(item,assessmentRouteFilter,invitingAdviserFilter))return false;
     const q = query.trim().toLowerCase();
     const searchText = [
       item.firstName,
@@ -8483,6 +8548,8 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
       item.urgency,
       item.recommendedPathway,
       item.rawPayload?.helpNeeded,
+      item.rawPayload?.invitedByAdviserName,
+      assessmentEntryLabel(item),
     ].join(' ').toLowerCase();
     const matchesQuery = !q || searchText.includes(q);
     const matchesStatus = statusFilter === 'All' || item.status === statusFilter;
@@ -8604,6 +8671,7 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
   function selectedActiveArchiveRecords() { const source = workspaceTab === 'contact' ? contactEnquiries : workspaceTab === 'intake' ? intakeEnquiries : []; return source.filter((item) => selectedArchiveIds.includes(item.id)); }
 
   function clearSearch() {
+    setAssessmentRouteFilter('all');setInvitingAdviserFilter('all');
     setQuery('');
     setStatusFilter('New');
     setContactStatusFilter('New');
@@ -8936,6 +9004,7 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
           <IncompleteAssessmentPanel drafts={activeIntakeDrafts} priorAssessments={normalisedEnquiries.filter((item) => !isContactIntake(item))} saving={saving} isAdmin={isAdmin} onResend={sendIntakeDraftResumeEmail} onReminder={sendIntakeDraftReminderEmail} onDelete={deleteIntakeDraft} />
         ) : (
           <>
+        {workspaceTab==='intake' && <div className="intake-entry-filters"><label className="field"><span>Form origin</span><select value={assessmentRouteFilter} onChange={event=>setAssessmentRouteFilter(event.target.value)}><option value="all">All forms</option><option value="directed">Directed assessments</option><option value="visitor">Website enquiries</option><option value="earlier">Earlier / untagged forms</option></select></label><label className="field"><span>Inviting adviser</span><select value={invitingAdviserFilter} onChange={event=>setInvitingAdviserFilter(event.target.value)}><option value="all">All inviting advisers</option>{invitingAdviserOptions(normalisedEnquiries).map(adviser=><option key={adviser.id} value={adviser.id}>{adviser.name}</option>)}</select></label><button className="btn ghost" type="button" onClick={()=>{setAssessmentRouteFilter('all');setInvitingAdviserFilter('all');}}>Clear form tags</button></div>}
         <div className="intake-inbox-toolbar enquiries-toolbar">
           <label className="intake-search-field">
             <span>Search</span>
@@ -9178,7 +9247,8 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
                         <div className="enquiry-queue-badges">
                           <span className={`library-status ${statusClass(item.status)}`}>{item.status}</span>
                           <span className="recommended-action-chip">{intakeRecommendedAction(item, 'intake')}</span>
-                          {item.rawPayload?.intakeJourney === 'two-stage' && <span className="intake-journey-badge">{item.rawPayload.initialEnquiryStage}{item.rawPayload.initialEnquiryStage === 'Further assessment started' ? ` · ${item.rawPayload.assessmentProgressPercent || 0}% through stages` : ''}</span>}
+                          <AssessmentEntryTags payload={item.rawPayload || {}}/>
+                          {item.rawPayload?.assessmentEntryMode!=='directed' && item.rawPayload?.intakeJourney === 'two-stage' && <span className="intake-journey-badge">{item.rawPayload.initialEnquiryStage}{item.rawPayload.initialEnquiryStage === 'Further assessment started' ? ` · ${item.rawPayload.assessmentProgressPercent || 0}% through stages` : ''}</span>}
                         </div>
                         <h3>{name}</h3>
                         <p>{item.email || 'No email'}{item.phone ? ` · ${item.phone}` : ''}</p>
@@ -9186,7 +9256,7 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
                       </div>
                       <div className="enquiry-queue-cell"><span>Goal</span><strong>{item.targetPathway || item.rawPayload?.helpNeeded || 'Not selected'}</strong><small>{item.currentVisaType || 'Visa type not recorded'}</small></div>
                       <div className="enquiry-queue-cell"><span>Location</span><strong>{item.currentLocation || item.citizenship || 'Not recorded'}</strong><small>{flagTotal} flag{flagTotal === 1 ? '' : 's'}</small></div>
-                      <div className="enquiry-queue-cell enquiry-queue-date"><span>Submitted</span><strong>{item.createdAt ? formatPortalDateTime(item.createdAt) : 'No date'}</strong><small>{item.convertedClientId ? 'Client created' : item.rawPayload?.intakeJourney === 'two-stage' ? 'Open enquiry and saved answers' : 'Open full intake'}</small></div>
+                      <div className="enquiry-queue-cell enquiry-queue-date"><span>{item.rawPayload?.assessmentEntryMode === 'directed' ? 'Started' : 'Submitted'}</span><strong>{item.createdAt ? formatPortalDateTime(item.createdAt) : 'No date'}</strong><small>{item.convertedClientId ? 'Client created' : item.rawPayload?.assessmentEntryMode === 'directed' ? 'Open full assessment and saved answers' : item.rawPayload?.intakeJourney === 'two-stage' ? 'Open enquiry and saved answers' : 'Open full intake'}</small></div>
                     </button>
                     <div className="enquiry-queue-controls intake-queue-controls">
                       <label className="archive-row-select"><input type="checkbox" checked={selectedArchiveIds.includes(item.id)} onChange={() => toggleArchiveSelection(item.id)} /><span>Archive</span></label>
@@ -9893,6 +9963,7 @@ function IncompleteAssessmentPanel({ drafts = [], priorAssessments = [], saving 
                   <div className="incomplete-chase-badges">
                     <span className={`incomplete-chase-priority ${meta.priority}`}>{priorityLabels[meta.priority]}</span>
                     {meta.completeButNotSubmitted && <span className="incomplete-chase-badge complete"><CheckCircle2 size={12}/>100% / Step 8</span>}
+                    <AssessmentEntryTags payload={item.payload || {}}/>
                     {meta.isFlagged && <span className="incomplete-chase-badge duplicate"><Copy size={12}/>Possible duplicate</span>}
                   </div>
                   <h3>{applicantName}</h3>
@@ -9932,7 +10003,7 @@ function IncompleteAssessmentPanel({ drafts = [], priorAssessments = [], saving 
         const item = meta.item;
         const busy = saving || sendingId === item.id;
         return <article key={item.id} className={`incomplete-assessment-card${meta.isFlagged ? ' has-duplicate-warning' : ''}`}>
-          <div className="incomplete-assessment-person"><strong>{[item.firstName,item.lastName].filter(Boolean).join(' ') || 'Unnamed applicant'}</strong><span>{item.email || 'No email'}</span>{meta.isFlagged && <div className="incomplete-duplicate-flags">{meta.matchingDrafts.length > 0 && <span className="incomplete-duplicate-badge draft"><Copy size={12}/>Possible duplicate · {meta.matchingDrafts.length + 1} active drafts</span>}{meta.matchingAssessments.length > 0 && <span className="incomplete-duplicate-badge previous"><FileCheck2 size={12}/>Previous assessment on file · {meta.matchingAssessments.length}</span>}</div>}{meta.matchingDrafts.length > 0 && <small className="incomplete-duplicate-detail">{meta.anotherDraftIsNewer ? `A newer draft was active ${meta.newestOtherDraft.updatedAt ? formatPortalDateTime(meta.newestOtherDraft.updatedAt) : 'recently'} (${meta.newestOtherDraft.progressPercent}% complete).` : `Another draft exists${meta.newestOtherDraft?.updatedAt ? `, last active ${formatPortalDateTime(meta.newestOtherDraft.updatedAt)}` : ''}${Number.isFinite(Number(meta.newestOtherDraft?.progressPercent)) ? ` (${meta.newestOtherDraft.progressPercent}% complete)` : ''}.`}</small>}{meta.latestAssessment && <small className="incomplete-duplicate-detail">Most recent submitted assessment: {meta.latestAssessment.createdAt ? formatPortalDateTime(meta.latestAssessment.createdAt) : 'date not recorded'}{meta.latestAssessment.status ? ` · ${meta.latestAssessment.status}` : ''}.</small>}</div>
+          <div className="incomplete-assessment-person"><strong>{[item.firstName,item.lastName].filter(Boolean).join(' ') || 'Unnamed applicant'}</strong><span>{item.email || 'No email'}</span><AssessmentEntryTags payload={item.payload || {}}/>{meta.isFlagged && <div className="incomplete-duplicate-flags">{meta.matchingDrafts.length > 0 && <span className="incomplete-duplicate-badge draft"><Copy size={12}/>Possible duplicate · {meta.matchingDrafts.length + 1} active drafts</span>}{meta.matchingAssessments.length > 0 && <span className="incomplete-duplicate-badge previous"><FileCheck2 size={12}/>Previous assessment on file · {meta.matchingAssessments.length}</span>}</div>}{meta.matchingDrafts.length > 0 && <small className="incomplete-duplicate-detail">{meta.anotherDraftIsNewer ? `A newer draft was active ${meta.newestOtherDraft.updatedAt ? formatPortalDateTime(meta.newestOtherDraft.updatedAt) : 'recently'} (${meta.newestOtherDraft.progressPercent}% complete).` : `Another draft exists${meta.newestOtherDraft?.updatedAt ? `, last active ${formatPortalDateTime(meta.newestOtherDraft.updatedAt)}` : ''}${Number.isFinite(Number(meta.newestOtherDraft?.progressPercent)) ? ` (${meta.newestOtherDraft.progressPercent}% complete)` : ''}.`}</small>}{meta.latestAssessment && <small className="incomplete-duplicate-detail">Most recent submitted assessment: {meta.latestAssessment.createdAt ? formatPortalDateTime(meta.latestAssessment.createdAt) : 'date not recorded'}{meta.latestAssessment.status ? ` · ${meta.latestAssessment.status}` : ''}.</small>}</div>
           <div className="incomplete-assessment-progress"><span>Progress</span><strong>{item.progressPercent}% · Step {item.currentStep} of 8</strong><div><i style={{width:`${Math.max(4,item.progressPercent)}%`}} /></div></div>
           <div><span className="field-caption">Last active</span><strong>{item.updatedAt ? formatPortalDateTime(item.updatedAt) : 'Not recorded'}</strong><small>{item.resumeEmailSentAt ? `Link sent ${formatPortalDateTime(item.resumeEmailSentAt)}` : 'No continuation email sent yet'}</small></div>
           <div><span className="field-caption">Expires</span><strong>{item.expiresAt ? formatPortalDateTime(item.expiresAt) : '30 days'}</strong><small>{Object.keys(item.uploads || {}).length ? `${Object.keys(item.uploads || {}).length} CV file${Object.keys(item.uploads || {}).length === 1 ? '' : 's'} saved` : 'No CV stored'}</small></div>
@@ -10089,6 +10160,7 @@ function IntakePopoutEditor({ draft, advisers, statuses, saving, setDraftField, 
         </div>
       </div>
 
+      <div className="intake-entry-tag-row"><AssessmentEntryTags payload={draft.rawPayload || {}} /></div>
       <details className="calm-review-actions"><summary>Actions, communication & documents</summary>
       <div className="intake-popout-support-actions">
         <IntakeFlagList flags={draft.flags} />
@@ -10451,7 +10523,8 @@ function IntakeQuestionnaireReview({ record = {}, advisers = [] }) {
   const sections = getIntakeQuestionnaireSections(record);
   return (
     <div className="intake-questionnaire-review">
-      {record.rawPayload?.intakeJourney === 'two-stage' && <div className="intake-journey-received"><strong>{record.rawPayload.initialEnquiryStage}</strong>{record.rawPayload.initialEnquiryStage === 'Further assessment started' ? `Additional answers saved as they go. ${record.rawPayload.assessmentProgressPercent || 0}% through stages; the applicant can stop here and you can respond to their initial enquiry.` : record.rawPayload.initialEnquiryStage === 'Initial enquiry received' ? 'The applicant has submitted their initial enquiry. Further assessment is optional.' : 'The applicant has submitted their optional assessment.'}<p><b>Initial enquiry:</b> {record.rawPayload.initialEnquiry?.helpNeeded || record.rawPayload.helpNeeded || 'No message recorded.'}</p>{record.rawPayload.assessmentLastActiveAt && <small>Last assessment activity: {formatPortalDateTime(record.rawPayload.assessmentLastActiveAt)}</small>}</div>}
+      <div className="intake-entry-tag-row"><AssessmentEntryTags payload={record.rawPayload || {}}/></div>
+      {record.rawPayload?.assessmentEntryMode!=='directed' && record.rawPayload?.intakeJourney === 'two-stage' && <div className="intake-journey-received"><strong>{record.rawPayload.initialEnquiryStage}</strong>{record.rawPayload.initialEnquiryStage === 'Further assessment started' ? `Additional answers saved as they go. ${record.rawPayload.assessmentProgressPercent || 0}% through stages; the applicant can stop here and you can respond to their initial enquiry.` : record.rawPayload.initialEnquiryStage === 'Initial enquiry received' ? 'The applicant has submitted their initial enquiry. Further assessment is optional.' : 'The applicant has submitted their optional assessment.'}<p><b>Initial enquiry:</b> {record.rawPayload.initialEnquiry?.helpNeeded || record.rawPayload.helpNeeded || 'No message recorded.'}</p>{record.rawPayload.assessmentLastActiveAt && <small>Last assessment activity: {formatPortalDateTime(record.rawPayload.assessmentLastActiveAt)}</small>}</div>}
 
       <div className="intake-questionnaire-title">
         <div>
@@ -10571,6 +10644,7 @@ function getIntakeQuestionnaireSections(record = {}) {
     },
   ];
 
+  if(payload.assessmentEntryMode==='directed' && record.id)sections.unshift({title:'Assessment context',rows:[['Form origin',assessmentEntryLabel(record)],['Invited by',payload.invitedByAdviserName || 'Not sure'],['Invitation recorded from','Applicant selection']]});
   return sections.map((section) => {
     const panels = (section.panels || []).filter((panel) => panel.rows.length);
     return { ...section, panels };

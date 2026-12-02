@@ -1,0 +1,33 @@
+THiS CRM v0.18.25 — Adviser-directed assessments
+
+Extract THiS-CRM-v0.18.25.zip and upload its full contents to the existing
+thisvisacrm repository, replacing matching files. Keep package.json, yarn.lock,
+netlify.toml and the netlify, src, public and scripts folders at the root.
+Allow Netlify to complete the build and deploy, then refresh the CRM/site.
+
+Keep your existing Squarespace embed. It loads the current form from the
+same /intake address. Its v=0.18.23 parameter does not select an older release.
+
+No new migration, dependency or environment setting is required. All migration
+filenames and contents match v0.18.24, including the already-corrected
+20261202000100_add_two_stage_intake.sql. Do not reset migrations or rename it.
+
+After deployment:
+1. A fresh assessment asks whether someone asked the applicant to complete it.
+2. Yes shows active advisers and an I'm not sure option, then opens the full
+   assessment. After contact details and consent, progress is saved.
+3. No keeps the short enquiry and optional further assessment route.
+4. CRM intake records show Directed assessment and Invited by tags, with
+   filters for form origin and inviting adviser. Assigned adviser stays separate.
+5. An earlier emailed continuation link opens directly at its saved stage.
+   Check an existing incomplete form's answers and any saved CV in production.
+   On a device with a local save, Continue saved assessment retains that save.
+   Start fresh explicitly begins a different form; it does not delete the
+   earlier server record or invalidate its emailed continuation link.
+
+Existing incomplete forms are not reset, deleted, migrated or reclassified.
+Existing 30-day continuation-link expiry rules are unchanged; this release
+does not restore forms that had already expired. Earlier forms remain visible
+by default and through Earlier / untagged forms in the origin filter.
+
+This package is ready for upload and has not been deployed by this session.

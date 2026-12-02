@@ -1,17 +1,26 @@
-THiS CRM v0.18.24 — Validation
+THiS CRM v0.18.25 — Validation
 
+PASS 34 intake tests: directed/visitor capture, canonical active adviser list,
+unknown adviser fallback, invalid/inactive adviser rejection, required consent,
+immutable attribution, idempotent retry, linked completion and notifications,
+earlier standalone and two-stage resume/save/completion, retained CV references,
+unknown legacy fields, original expiry, default filters and migration hashes.
+PASS 31 Website Studio regression tests.
 PASS Node 20.19.0 production build and installed-app/PWA validation.
-PASS browser check: main first-stage action leads directly into the assessment.
-PASS prefilled contact details and clearly labelled two-part progress display.
-PASS browser completion: one enquiry with initial and completion notifications.
-PASS browser enquiry-only action: initial enquiry received, not assessment
-started; the confirmation offers further assessment and a continuation link.
-PASS recovery of a saved initial-only enquiry opens the assessment directly.
-PASS final compact 320px embedded layout inspection.
-PASS all backend, database migrations, dependencies, lockfile, Netlify settings
-and Squarespace embed files match the corrected v0.18.23 release exactly.
+PASS local browser: active adviser selection, direct full-assessment flow,
+contact/consent checkpoint, saved progress, unknown adviser and final completion.
+PASS browser storage: one record per journey; directed start/completion
+notification subjects; visitor enquiry-only remains initial enquiry received.
+PASS browser recovery: earlier emailed link returns at stage 6; previous
+local-save structure recovers previous answers and saved CV reference.
+PASS browser CRM: default includes old forms; directed and inviter filters;
+separate Unassigned owner; origin/inviter tags in queue and review panel.
+PASS 320px embedded entry layout inspection.
+PASS package checks: no earlier source file removed; all database migrations,
+lockfile, Netlify settings and Squarespace embed files unchanged; every ZIP
+entry checked against source and ZIP integrity checked.
 
-Browser checks used local synthetic PostgreSQL-compatible storage and email
-services. No real client enquiry or staff email was sent. Existing backend
-tests were not repeated because the backend is unchanged. Live deployment,
-production delivery and published Squarespace behaviour are not yet verified.
+Tests used local synthetic database, email and file services. No production
+database or client record was changed and no real staff/client email was sent.
+Live deployment, live existing records and production delivery remain to be
+checked after deployment. Continuation expiry policy is unchanged.

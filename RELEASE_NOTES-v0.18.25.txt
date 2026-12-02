@@ -1,0 +1,41 @@
+THiS CRM v0.18.25 — Adviser-directed assessments
+
+NEW ENTRY QUESTION
+A fresh form asks: Has someone from Turner Hopkins asked you to complete this
+assessment? No retains the connected enquiry-first visitor journey. Yes asks
+which current active adviser invited the applicant, with I'm not sure as a
+fallback, then starts the full questionnaire at Goal followed by Your details.
+Invited applicants do not submit a separate initial enquiry message.
+
+EARLY CAPTURE AND CONTINUITY
+The invited route saves a linked assessment after name, email, immigration goal
+and contact/privacy consent are provided. Further saves and final submission
+update the same record. Save & finish later and continuation emails remain
+available. Existing notification recipient settings apply, with separate
+directed assessment started/submitted templates and inviter context.
+
+ADVISER ATTRIBUTION
+The server validates new selections against active advisers and stores the
+canonical adviser ID and name. The applicant's selection is recorded separately
+from the assigned adviser and does not assign ownership. Stored historical
+names remain filterable if an adviser becomes inactive. Attribution is retained
+on resumption and retry. The public list exposes active IDs and names only.
+
+CRM REVIEW
+Intake lists and the review panel show origin and inviter tags. New filters
+distinguish directed assessments, website enquiries and earlier untagged forms.
+Default filters include all forms. Inviter names are searchable and appear in
+printed assessment context. Earlier forms receive no inferred adviser tags.
+
+EXISTING INCOMPLETES
+The previous local save key and structure and emailed resume URL contract are
+retained. Earlier standalone drafts and two-stage drafts bypass the new entry
+question and reopen at their saved stage, preserving answers, unknown legacy
+fields and uploaded CV references. The recovery screen offers Continue saved
+assessment before any new journey choices. No destructive data operation or
+new database migration is included. Existing expiry policy is unchanged.
+
+DEPLOYMENT
+Use the full release in the existing repository. No Squarespace embed change,
+dependency change or environment setting is needed. Every migration is byte
+identical to v0.18.24. Installed-app cache version is v0.18.25. Not deployed.

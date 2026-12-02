@@ -1,1 +1,1 @@
-THiS CRM v0.18.24 — Connected enquiry and assessment. See RELEASE_NOTES-v0.18.24.txt. No new backend, migration or Squarespace change. Not deployed.
+THiS CRM v0.18.25 — Adviser-directed assessments, inviter tags and preserved saved forms. See RELEASE_NOTES-v0.18.25.txt. No new migration or Squarespace change. Not deployed.

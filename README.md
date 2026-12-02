@@ -1,3 +1,3 @@
-# THiS CRM v0.18.24
+# THiS CRM v0.18.25
 
-The initial enquiry leads directly into the assessment, with early capture preserved. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.24.txt.
+Invited clients enter the full assessment and retain inviter attribution. Visitors keep the enquiry-first journey. Existing incomplete forms remain supported. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.25.txt.

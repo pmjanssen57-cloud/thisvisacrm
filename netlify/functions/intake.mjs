@@ -1,3 +1,4 @@
+import { DIRECTED } from './_intake-entry.mjs';
 import { JOURNEY, INITIAL, STARTED, COMPLETED, JOURNEY_EMAIL_TEMPLATES, ensureJourneySchema, createInitialEnquiry, syncJourneyEnquiry, syncJourneyUploads, sendJourneyNotifications } from './_intake-journey.mjs';
 import { getDatabase } from '@netlify/database';
 import { getStore } from '@netlify/blobs';
@@ -106,6 +107,13 @@ const INTAKE_UPLOAD_TYPES = new Set([
 export default async function intakeRequestHandler(request) {
   const method = String(request.method || 'GET').toUpperCase();
   if (method === 'OPTIONS') return new Response('', { status: 204, headers: corsHeaders() });
+  if (method==='GET' && new URL(request.url).searchParams.get('advisers')==='1') {
+    try {
+      const advisers=await db().sql`SELECT id,name FROM advisers WHERE active=TRUE ORDER BY name ASC`;
+      const response=json({advisers:advisers.map(row=>({id:String(row.id),name:String(row.name || 'Adviser').slice(0,160)}))});
+      response.headers.set('Cache-Control','no-store');return response;
+    } catch { return json({error:'The adviser list could not be loaded. You can retry or choose I’m not sure.'},503); }
+  }
   if (method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
   try {
@@ -284,6 +292,7 @@ async function saveIntakeDraft(input = {}) {
   if (suppliedToken && !row) return json({error:'This continuation link is no longer available. Please contact Turner Hopkins if you need to add information.'},410);
   if (row && row.status !== 'Draft') return json({ error: 'This saved assessment is no longer available for editing.' }, 409);
   if (row && isDraftExpired(row)) return json({ error: 'This saved assessment link has expired.' }, 410);
+  if(row?.raw_payload?.assessmentEntryMode===DIRECTED && (!payload.consentToContact || !payload.privacyAcknowledged)) return json({error:'Please confirm both acknowledgements before saving this assessment.'},400);
   if (!row) {
     token = createIntakeResumeToken();
     const hash = hashIntakeResumeToken(token);
@@ -834,8 +843,9 @@ async function sendNewIntakeNotificationEmail({ intakeId = '', payload = {}, fla
   const isContact = payload.formType === 'contact';
   const fallbackSubject = `${isContact ? 'New contact form submitted' : 'New intake questionnaire submitted'} - ${[payload.firstName, payload.lastName].filter(Boolean).join(' ') || 'Unnamed enquiry'}`;
   const fallbackBody = buildNewIntakeNotificationBody({ intakeId, payload, flags, createdAt });
-  const summary = buildIntakeSummaryText(payload);
-  const journeyTemplate = payload.intakeJourney === JOURNEY ? JOURNEY_EMAIL_TEMPLATES.find(item => item.key === (payload.initialEnquiryStage === INITIAL ? 'initial_enquiry_internal_notification' : 'assessment_completed_internal_notification')) : null;
+  const summary = (payload.assessmentEntryMode===DIRECTED ? `Directed assessment\nInvited by: ${payload.invitedByAdviserName || 'Not sure'}\n\n` : '') + buildIntakeSummaryText(payload);
+  const directed=payload.assessmentEntryMode===DIRECTED;
+  const journeyTemplate = payload.intakeJourney === JOURNEY ? JOURNEY_EMAIL_TEMPLATES.find(item => item.key === (directed ? (payload.initialEnquiryStage === INITIAL ? 'directed_assessment_started_internal_notification' : 'directed_assessment_submitted_internal_notification') : (payload.initialEnquiryStage === INITIAL ? 'initial_enquiry_internal_notification' : 'assessment_completed_internal_notification'))) : null;
   const templateKey = journeyTemplate?.key || (isContact ? 'contact_form_internal_notification' : 'assessment_form_internal_notification');
   const flagText = reviewFlagLabels(flags).join(', ');
   const templateDraft = await buildEmailFromTemplate(templateKey, {
@@ -848,6 +858,7 @@ async function sendNewIntakeNotificationEmail({ intakeId = '', payload = {}, fla
     flags: flagText || 'None',
     flagLine: flagText ? `Review flags: ${flagText}` : '',
     intakeId,
+    invitedByAdviser:payload.invitedByAdviserName || 'Not sure',
     summary,
   }, { subject: journeyTemplate ? journeyTemplate.subject.replace('{{applicantName}}',fullName(payload)||'Applicant') : fallbackSubject, bodyText: journeyTemplate ? `${payload.initialEnquiryStage}.\n\n${summary}\n\nReview the existing enquiry in THiS CRM > Enquiries & Intake > Intake.` : fallbackBody });
   const subject = templateDraft.subject;
@@ -1470,7 +1481,7 @@ function securityHeaders() {
 function corsHeaders(extra = {}) {
   return {
     ...securityHeaders(),
-    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
     'access-control-allow-headers': 'content-type',
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
