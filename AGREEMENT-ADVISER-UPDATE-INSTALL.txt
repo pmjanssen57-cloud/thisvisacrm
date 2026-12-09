@@ -1,0 +1,42 @@
+THiS CRM v0.18.26 — Adviser team and agreement sign-off
+
+INSTALL
+Extract THiS-CRM-v0.18.26.zip. Upload its full contents to the existing
+thisvisacrm repository, replacing matching files, and let Netlify build/deploy.
+Keep package.json, yarn.lock, netlify.toml, public, src, netlify and scripts
+at the root. Keep existing environment variable values, including the renewed
+Microsoft credential. No new environment setting or dependency is required.
+
+AFTER DEPLOYMENT
+Refresh the CRM. The first full CRM load updates eligible existing Draft and
+Ready agreements and current team/legacy master templates. It does not wait
+for each draft to be opened and saved. Later agreement reads also check for
+pending updates. Open a draft and check:
+- Service details names Darrell Enright, Nadia Herbst and Paul Janssen,
+  using their current CRM IAA licence details.
+- The closing block has Yours sincerely, the assigned adviser name and licence
+  details, and the Turner Hopkins logo. It moves onto a new page when needed.
+- Tailored scope, fees, client/signatory details and custom clauses remain.
+- Client and signatory details checked must be confirmed again before issue.
+
+The update is limited to never-issued Draft/Ready records without recorded
+signatories or manual completion history. Sent, Viewed, Partially signed,
+Accepted, Completed externally and other historical records are preserved.
+A row with issue/acceptance evidence is also skipped even if labelled Draft.
+An edit or issue that happens during the update wins; a newer edit is not
+overwritten. A skipped draft is reconsidered on a later refresh if eligible.
+
+Published template updates retain their earlier version snapshots. If the
+normal 20-entry history limit is reached, displaced snapshots are retained in
+adviserPresentationPriorVersions rather than discarded. Current service and
+payment customisations and reusable blocks are preserved.
+
+All existing migration filenames and contents are unchanged. No migration
+reset or rename is required. Keep the already-applied corrected migration
+20261202000100_add_two_stage_intake.sql exactly as supplied.
+
+Your current Squarespace independent-panel embed remains as installed. No
+Squarespace change is needed. Existing incomplete intake forms are untouched.
+
+This package has not been deployed by this session. Tests used synthetic data;
+no live agreement, client record, email or signature was changed.

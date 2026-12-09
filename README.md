@@ -1,3 +1,3 @@
-# THiS CRM v0.18.25
+# THiS CRM v0.18.26
 
-Invited clients enter the full assessment and retain inviter attribution. Visitors keep the enquiry-first journey. Existing incomplete forms remain supported. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.25.txt.
+Consistent adviser-team wording and assigned-adviser sign-off across agreement templates and eligible existing drafts. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.26.txt.

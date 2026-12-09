@@ -1,3 +1,5 @@
+import agreementAdviserContent from '../../public/agreement-adviser-content.js';
+import {upgradeAgreementDrafts} from './_agreement-draft-upgrade.mjs';
 import { JOURNEY_EMAIL_TEMPLATES } from './_intake-journey.mjs';
 import { validateApprovalEdit } from './_intake-pathways.mjs';
 import { ensureFollowupSchema, followupOperations } from './_seminar-followup.mjs';
@@ -537,6 +539,11 @@ async function handleCrmEvent(event) {
 
     await ensureSchema();
     const accessContext = await resolveCrmAccess(auth);
+    if(method==='GET'||['getAgreementSet','getAgreementUpdates','saveAgreementSet','issueAgreementSet','saveAgreementTemplateLibrary'].includes(requestAction)||(requestAction==='studioBlockLibrary'&&requestBody.studio==='agreement')){
+      const upgrade=await upgradeAgreementDrafts(db());
+      if(upgrade.libraries)await invalidateCrmReference(CRM_AGREEMENT_LIBRARY_CACHE_KEY);
+    }
+
 
     if (method === 'GET') {
       // Use a server-side intake cursor rather than the browser clock. Capturing this
@@ -2806,8 +2813,10 @@ function mapInstructionTemplateVersionFromDb(row = {}) {
 async function saveAgreementSet(input = {}, user = null) {
   const database = db();
   const id = isUuid(input.id) ? input.id : null;
+  let previouslyIssued=false;
   if (id) {
-    const existingRows = await database.sql`SELECT status, manual_status FROM agreement_sets WHERE id = ${id} LIMIT 1`;
+    const existingRows = await database.sql`SELECT status, manual_status, issued_at, accepted_at FROM agreement_sets WHERE id = ${id} LIMIT 1`;
+    previouslyIssued=Boolean(existingRows[0]?.issued_at||existingRows[0]?.accepted_at||['Sent','Viewed','Partially signed','Accepted','Completed externally'].includes(existingRows[0]?.status));
     if (['Accepted', 'Completed externally', 'Cancelled', 'Superseded'].includes(existingRows[0]?.status) || (existingRows[0]?.status === 'Partially signed' && existingRows[0]?.manual_status)) {
       const acceptedAgreement = await readAgreementSetWithSignatories(id, database);
       if (!acceptedAgreement) throw new Error('Agreement not found.');
@@ -2824,7 +2833,9 @@ async function saveAgreementSet(input = {}, user = null) {
   const status = allowedStatuses.includes(requestedStatus) && !['Accepted','Superseded','Cancelled'].includes(requestedStatus) ? requestedStatus : 'Draft';
   const standaloneLabel = String(input.standaloneLabel || input.standalone_label || '').trim();
   const recipientEmail = String(input.recipientEmail || input.recipient_email || '').trim();
-  const studioState = normaliseJsonObject(input.studioState || input.studio_state);
+  const rawState=normaliseJsonObject(input.studioState || input.studio_state);
+  const team=await database.sql`SELECT id, name, licence, active FROM advisers ORDER BY name ASC`;
+  const studioState=previouslyIssued?rawState:agreementAdviserContent.upgradeDraft({...rawState,status},team);
   const templateVersion = normaliseJsonObject(input.templateVersion || input.template_version);
   const actor = user?.email || user?.name || 'CRM user';
   let rows;
@@ -2943,6 +2954,7 @@ function agreementComplianceProblems(studioState = {}) {
   if (!String(client.clientName || '').trim()) problems.push('Add the client or organisation name.');
   if (!String(client.adviserName || '').trim()) problems.push('Select the licensed immigration adviser.');
   if (!String(client.adviserLicence || '').trim()) problems.push('Add the adviser IAA licence number.');
+  problems.push(...agreementAdviserContent.teamProblems(studioState));
   const licenceType = String(compliance.licenceType || '').trim();
   if (!licenceType) problems.push('Confirm the adviser licence type.');
   if (licenceType === 'Provisional' && (!String(compliance.supervisorName || '').trim() || !String(compliance.supervisorLicence || '').trim())) problems.push('Add the provisional adviser supervisor name and licence number.');

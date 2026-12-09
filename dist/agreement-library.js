@@ -7,11 +7,11 @@
   function master(category) {
     const base=legacyDefaultState();priorSuggestions(base,category);
     const source=legacyMaster||base;
-    return {title:APP_TYPES[category]?.title||category,settings:Object.fromEntries(['adminFee','gstTreatment','hourlyRate','interestRate'].map(key=>[key,source.template?.[key]||base.template[key]||''])),docs:{
+    return window.THIS_AGREEMENT_ADVISER_CONTENT.upgradeMaster({title:APP_TYPES[category]?.title||category,settings:Object.fromEntries(['adminFee','gstTreatment','hourlyRate','interestRate'].map(key=>[key,source.template?.[key]||base.template[key]||''])),docs:{
       agreement:{label:'Agreement sections',coverTitle:source.template?.coverHeading||'AGREEMENT',coverSubtitle:APP_TYPES[category]?.title||category,intro:(source.sections||base.sections).find(s=>s.id==='introduction')?.body||'',blocks:(source.sections||base.sections).filter(s=>s.id!=='introduction').map(s=>({id:s.id,title:s.title,note:s.note,enabled:s.enabled,html:s.body,numberMode:s.numberMode,manualNumber:s.manualNumber}))},
       services:{label:'Scope of services',coverTitle:'Scope of services',intro:'',blocks:base.scope.map((s,i)=>({id:s.id,title:serviceSuggestions(category)[i]?.title||'Service',html:`<p>${esc(s.text)}</p>`,enabled:s.enabled}))},
       payments:{label:'Professional payment stages',coverTitle:'Professional payment stages',intro:'',blocks:base.professionalFees.map((s,i)=>({id:s.id,title:s.description,html:`<p>${esc(s.trigger)}</p>`,enabled:true,serviceIds:s.scopeIds||[]}))}
-    }};
+    }},crmAdvisers);
   }
   function putMaster(target,m,services=true) {
     if(!m?.docs)return;
@@ -27,6 +27,7 @@
     if(services&&m.docs.services){target.scope=m.docs.services.blocks.filter(b=>b.enabled!==false).map(b=>({id:b.id,text:text(b.html),enabled:true}));}
     if(services&&m.docs.payments){target.professionalFees=m.docs.payments.blocks.filter(b=>b.enabled!==false).map(b=>({id:b.id,description:b.title,trigger:text(b.html),amount:'',scopeIds:(b.serviceIds||[]).filter(id=>target.scope.some(s=>s.id===id))}));}
     normaliseMandatoryAgreementContent(target);
+    Object.assign(target,window.THIS_AGREEMENT_ADVISER_CONTENT.upgradeDraft(target,crmAdvisers));
   }
   function fill(html) {
     const values={preparedFor:fullClient(),firstName:(state.client.clientName||'').split(' ')[0],agreedPathway:currentType().title};

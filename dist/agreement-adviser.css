@@ -1,0 +1,5 @@
+.agreement-adviser-team{margin:16px 0;padding:14px 16px;border-left:3px solid #55d9a0;background:#f1f8f4;break-inside:avoid}
+.agreement-adviser-team p{margin:0 0 8px}.agreement-adviser-team p:last-child{margin-bottom:0}.agreement-adviser-team ul{margin:8px 0 12px;padding-left:20px}.agreement-adviser-team li{margin:5px 0}
+.agreement-signoff.adviser-signoff{break-inside:avoid;page-break-inside:avoid;margin-top:24px;padding-top:18px;border-top:1px solid #dce8e2}
+.adviser-signoff p{margin:0 0 5px;line-height:1.45}.adviser-signoff .adviser-signoff-name{font-size:16px;font-weight:700;color:#003736}.adviser-signoff .adviser-signoff-details{font-size:11px;color:#44615b}.adviser-signoff img{display:block;width:150px;height:auto;margin-top:14px}
+@media print{.agreement-signoff.adviser-signoff,.agreement-adviser-team{break-inside:avoid!important;page-break-inside:avoid!important}.adviser-signoff img{display:block!important}}

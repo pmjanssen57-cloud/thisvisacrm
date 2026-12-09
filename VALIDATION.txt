@@ -1,26 +1,24 @@
-THiS CRM v0.18.25 — Validation
+THiS CRM v0.18.26 — Validation
 
-PASS 34 intake tests: directed/visitor capture, canonical active adviser list,
-unknown adviser fallback, invalid/inactive adviser rejection, required consent,
-immutable attribution, idempotent retry, linked completion and notifications,
-earlier standalone and two-stage resume/save/completion, retained CV references,
-unknown legacy fields, original expiry, default filters and migration hashes.
-PASS 31 Website Studio regression tests.
-PASS Node 20.19.0 production build and installed-app/PWA validation.
-PASS local browser: active adviser selection, direct full-assessment flow,
-contact/consent checkpoint, saved progress, unknown adviser and final completion.
-PASS browser storage: one record per journey; directed start/completion
-notification subjects; visitor enquiry-only remains initial enquiry received.
-PASS browser recovery: earlier emailed link returns at stage 6; previous
-local-save structure recovers previous answers and saved CV reference.
-PASS browser CRM: default includes old forms; directed and inviter filters;
-separate Unassigned owner; origin/inviter tags in queue and review panel.
-PASS 320px embedded entry layout inspection.
-PASS package checks: no earlier source file removed; all database migrations,
-lockfile, Netlify settings and Squarespace embed files unchanged; every ZIP
-entry checked against source and ZIP integrity checked.
+PASS 15 agreement tests: preserved client/fee/custom fields, one managed team
+block after repeated upgrades, missing service section, issue checks for team
+licence details, immutable historical states, persisted draft eligibility,
+concurrent edit and issue protection, master version history, and closing
+page creation rather than dropping the name/logo.
+PASS 34 intake tests and 31 Website Studio regression tests.
+PASS Node 20.19.0 production build, PWA validation, and bundled CRM function.
+PASS local browser: all 12 agreement categories contain Darrell Enright,
+Nadia Herbst and Paul Janssen exactly once in the managed team section;
+the assigned Nadia Herbst sign-off and logo appear exactly once and fit
+inside the closing page. Test licence values were visibly synthetic.
+PASS earlier draft restores the adviser section and preserves a custom clause.
+PASS long final section retains its custom text and name/logo closing block.
+PASS legacy issued snapshot receives neither the new team nor the new sign-off.
+PASS client preview includes the same team, sign-off, licence details and logo.
+PASS full ZIP integrity, file-by-file content verification, unchanged migration
+hashes and filenames, unchanged dependencies/lockfile/Netlify settings/embeds.
 
-Tests used local synthetic database, email and file services. No production
-database or client record was changed and no real staff/client email was sent.
-Live deployment, live existing records and production delivery remain to be
-checked after deployment. Continuation expiry policy is unchanged.
+No production record was edited; no email was sent; no agreement was signed.
+No exported PDF was produced. Print styles use the same closing markup and
+the complete closing block is measured during pagination. Production draft
+counts, actual profile licence completeness and deployment remain unverified.

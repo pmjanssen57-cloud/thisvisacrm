@@ -1,0 +1,44 @@
+THiS CRM v0.18.26 — Consistent adviser team and closing blocks
+
+The final logo previously appeared only when a fixed 92px allowance fitted on
+the last page. There was no named-adviser sign-off and no continuation page
+when that allowance failed. Updated agreements now include the assigned
+adviser name, IAA licence number and Turner Hopkins logo. The full closing
+block is measured and gets a separate closing page when necessary.
+
+Service details now explains the team approach and lists Darrell Enright,
+Nadia Herbst and Paul Janssen with licence details read from adviser profiles.
+Support staff remain distinguished from licensed advisers. Default written
+authority/acceptance wording refers to the named advisers consistently.
+Missing team licence details or an inactive team member require correction
+before issue; no licence number is invented or hard-coded.
+
+The previous normaliser explicitly replaced older multiple-adviser wording
+with single-adviser wording. That replacement has been removed. A shared
+idempotent content rule updates all 12 categories, saved drafts and current
+master templates while retaining custom service conditions, client details,
+fees, payment stages and unrelated sections. A missing/disabled Service
+details section is restored. Amended drafts require client/signatory review.
+
+Existing never-issued Draft/Ready snapshots and current master templates are
+updated on the first full CRM refresh after deployment. Updates use atomic
+old-value checks so concurrent edits and issue operations are not overwritten.
+Records with prior issue/acceptance evidence, recorded signatories or manual
+completion history are excluded. Issued and accepted snapshots retain their
+original presentation and wording, including legacy closing behaviour.
+Earlier published template snapshots are retained; a new current publication
+entry records the adviser update. Existing intake workflows and incomplete
+forms, all migration files, dependencies and Netlify configuration are unchanged.
+
+Validation: 80 automated checks passed (15 agreement checks and 65 existing
+intake/Website Studio checks), Node 20 production build, PWA validation and
+CRM function bundling. Browser checks covered all 12 categories, earlier and
+long drafts, protected legacy issued state, and the client-facing document.
+All checked current agreements had exactly one team block and one closing
+name/logo block, with the closing block fitting inside its page.
+
+The team name/licence structure follows IAA written-agreement guidance:
+https://www.iaa.govt.nz/for-advisers/adviser-tools/code-of-conduct-toolkit/professional-practice/content-of-written-agreements/
+
+See UPLOAD-CHECKLIST.txt for deployment. No new SQL migration or Squarespace
+change is required. This release is packaged and has not been deployed.
