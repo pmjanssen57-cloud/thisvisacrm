@@ -1,1 +1,1 @@
-THiS CRM v0.18.28 — Agreement removal controls. Full release; packaged, not deployed.
+THiS CRM v0.18.29 — Repair incomplete agreement loading and prevent status-only draft storage. Packaged, not deployed.

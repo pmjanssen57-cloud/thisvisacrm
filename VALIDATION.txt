@@ -1,30 +1,42 @@
-THiS CRM v0.18.28 — Agreement removal controls
+THiS CRM v0.18.29 — Confirmed incomplete agreement draft loading fix
 
-The reported symptom was a Draft agreement's Fees-tab Remove button doing
-nothing. The exact client draft was not available in this session; removal
-worked in baseline synthetic drafts, and the live site's public agreement
-code matched the tested release apart from line endings.
+Observed in the live browser console, without editing the client record:
+- renderMatter: undefined .map while loading the draft.
+- scope rendering: undefined .filter.
+- removal: undefined .findIndex.
+Studio had loaded an incomplete snapshot but retained the sample SMC rows and
+preview. The earlier v0.18.28 button update exposed the failure but did not
+address the missing authoring state.
 
-The update makes removal controls independent of per-row event bindings, so
-replacing/redrawing rows cannot discard the removal handler. It resolves the
-current row by stable ID, and rechecks that ID after the confirmation dialog,
-so a reorder cannot remove a different payment. Repeated binding registers
-one handler. Confirmation callbacks now show visible error feedback instead
-of failing silently. Successful removal reports its outcome beside Save.
+Root cause: saveAgreementSet added status to the empty {} used for a new
+agreement. On opening, createState treated every nonempty object as a complete
+snapshot. The exact {status:'Draft'} case is reproduced in a synthetic v28
+preview: the header changes category while starter rows remain, and Scope >
+Remove reports the same failure as the screenshot.
 
-Payment-only removal keeps services. Combined removal keeps services covered
-by another payment. Government/scope removal uses the same persistent handler.
-Edited fee/scope confirmations reset for review. Issued statuses remain locked;
-no historical agreement is rewritten, and no production draft is changed by
-this package itself. This is a targeted hardening update; resolution on the
-original reported client draft must be confirmed after deployment.
+The server now preserves an empty new shell. The Studio restores missing
+fields in never-issued Draft/Ready snapshots from a fresh category-specific
+baseline, then overlays saved edits. Complete snapshots, custom content,
+amounts, unknown fields and intentionally empty arrays are retained. Invalid
+original fields are retained in recovery metadata. Partial content does not
+trigger an automatic published-master replacement. Historical/issued evidence
+prevents reconstruction. Failed initialisation is not marked ready, clears
+stale starter content, disables save/issue and rejects snapshot requests.
+The CRM shows the loading error rather than reporting Studio ready.
 
-PASS 97 automated checks (8 removal, 9 instructions, 15 agreement presentation,
-34 intake and 31 Website Studio); production build and PWA validation.
-Browser checks: reordered row removal, payment-only removal, government fee
-removal, captured draft snapshot reopened with removals retained, and a Sent
-agreement refusing removal. Testing used synthetic details only. No agreement
-was issued, email sent or production record edited.
+Existing partial drafts are repaired when opened and saved normally; there
+is no bulk draft rewrite and no SQL migration. No live client record was
+saved, removed, issued or emailed during this session.
 
-Full release retains Temporary Retirement instructions and previous agreement
-presentation work. No new migration, dependency or Squarespace change.
+Validation: 109 automated checks, Node 20 production build, PWA validation,
+and updated CRM server-function bundling passed. Browser QA reproduced the
+v28 failure, then confirmed v29 loads the correct Other Immigration Matter
+category and client, removes a scope item and its payment, and keeps both
+lists empty after snapshot capture and reopen. QA also used script-src 'self'.
+Saved custom fields and fees, empty-list preservation, legacy wrapper reads,
+new-record server storage and historical-record protection have regression
+coverage. No exported PDF or production deployment was performed.
+
+Full source ZIP retains all v0.18.28 features, including Temporary Retirement.
+Only crm.mjs changes on the server; all migrations, dependency versions,
+lockfile, Netlify/security configuration and intake embeds remain unchanged.

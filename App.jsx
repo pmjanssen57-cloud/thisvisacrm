@@ -15381,6 +15381,11 @@ function AgreementsWorkspace({
         setIframeReady(true);
         return;
       }
+      if (message.type === 'THIS_AGREEMENT_LOAD_ERROR') {
+        if (!studioSessionRef.current.active) return;
+        setStudioMessage(message.message || 'Agreement could not be loaded. Close Studio and reopen the draft.');
+        return;
+      }
       if (message.type === 'THIS_AGREEMENT_INITIALISED') {
         if (!studioSessionRef.current.active) return;
         setStudioMessage('Agreement Studio ready');
@@ -15896,7 +15901,7 @@ function AgreementsWorkspace({
               {lastSigningLinks.map((link) => <a key={`${link.email}-${link.link}`} href={link.link} target="_blank" rel="noreferrer">{link.name || link.email}</a>)}
             </div>
           )}
-          <iframe key={`agreement-studio-${editorAgreement?.id || "new"}-${studioSessionRef.current.id}`} ref={iframeRef} className="instruction-studio-frame" src="/agreement-studio.html?v=0.17.95" title="THiS Agreement Studio" onLoad={() => { if (!studioSessionRef.current.active) return; studioInitRef.current = { id: '', win: null }; setIframeReady(true); setStudioMessage(editorAgreement.clientId ? 'Loading client data...' : editorAgreement.intakeId ? 'Loading intake data...' : 'Loading Agreement Studio...'); }} />
+          <iframe key={`agreement-studio-${editorAgreement?.id || "new"}-${studioSessionRef.current.id}`} ref={iframeRef} className="instruction-studio-frame" src="/agreement-studio.html?v=0.18.29" title="THiS Agreement Studio" onLoad={() => { if (!studioSessionRef.current.active) return; studioInitRef.current = { id: '', win: null }; setIframeReady(true); setStudioMessage(editorAgreement.clientId ? 'Loading client data...' : editorAgreement.intakeId ? 'Loading intake data...' : 'Loading Agreement Studio...'); }} />
 
         </div>
       )}

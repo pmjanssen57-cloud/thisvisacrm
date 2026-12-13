@@ -1,0 +1,31 @@
+THiS CRM v0.18.29 — Repair incomplete agreement drafts
+
+Extract THiS-CRM-v0.18.29.zip and upload the full contents to the existing
+thisvisacrm repository, replacing matching files. Let Netlify build and deploy.
+Use this full release in place of v0.18.28. No new dependency, environment
+variable, SQL migration or Squarespace change is required.
+
+After deployment, close Agreement Studio, refresh the CRM and reopen the
+saved draft. Previously incomplete drafts now restore missing authoring
+fields using the correct agreement category and client details. A message
+asks you to review services and fees before saving. Saved custom wording,
+amounts, client details and deliberately empty lists are retained.
+Only fields that were missing are filled. Review any restored defaults.
+
+Under Client & matter, Scope of services > Remove removes the service and
+leaves its payment for review. Under Fees > Remove, choose Remove service and
+payment to remove both, or Remove payment only when combining payments.
+Services shared by another payment are retained. Save to CRM after review.
+
+The source of the problem was an empty new draft being stored as a nonempty
+status-only object. Studio interpreted it as complete, then failed before
+refreshing the starter rows. New records now retain an empty shell until the
+first real Studio save. Existing incomplete Draft/Ready records are repaired
+in memory on opening and persisted only when you choose Save to CRM.
+Historical issued/accepted records are not reconstructed or overwritten.
+Failed loads cannot save or issue the displayed starter document.
+
+This release includes the Temporary Retirement instructions and prior adviser
+team/sign-off work. Existing intake records, incomplete forms and all SQL
+migration names/contents remain unchanged. Do not reset migrations.
+Packaged only: this session has not deployed or edited production records.

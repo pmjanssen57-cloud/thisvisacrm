@@ -45,7 +45,7 @@
     studio:'agreement',settings:[['adminFee','Office administration charge'],['gstTreatment','GST treatment'],['hourlyRate','Additional work rate'],['interestRate','Overdue interest']],masterContentOnly:['services','payments'],kinds:['section','introduction','service','payment'],category:()=>state.appType,
     categories:()=>Object.entries(APP_TYPES).map(([id,c])=>({id,title:c.title})),toolbar:()=>document.querySelector('.topbar .actions'),
     context:payload=>{legacyMaster=payload.templateLibrary?.masterState||null;},
-    fingerprint:()=>JSON.stringify(state),isNew:payload=>!payload.agreementSet?.studioState?.sections&&!payload.agreementSet?.studioState?.state,
+    fingerprint:()=>JSON.stringify(state),isNew:payload=>!window.THIS_AGREEMENT_DRAFT_STATE.hasAuthoringContent(payload.agreementSet?.studioState),
     locked:()=>isLockedIssuedStatus(state.status),notify:toast,master,capture,
     applyMessage:'Replace agreement sections, scope and professional payment stages with the published template? Client details and signatures are retained, custom blocks are kept, and fee amounts will be cleared for review. Issued agreements cannot be changed.',
     applyPublished:(masters,newOnly)=>{

@@ -1,3 +1,4 @@
+import agreementDraftState from '../../public/agreement-draft-state.js';
 import agreementAdviserContent from '../../public/agreement-adviser-content.js';
 import {upgradeAgreementDrafts} from './_agreement-draft-upgrade.mjs';
 import { JOURNEY_EMAIL_TEMPLATES } from './_intake-journey.mjs';
@@ -2835,7 +2836,7 @@ async function saveAgreementSet(input = {}, user = null) {
   const recipientEmail = String(input.recipientEmail || input.recipient_email || '').trim();
   const rawState=normaliseJsonObject(input.studioState || input.studio_state);
   const team=await database.sql`SELECT id, name, licence, active FROM advisers ORDER BY name ASC`;
-  const studioState=previouslyIssued?rawState:agreementAdviserContent.upgradeDraft({...rawState,status},team);
+  const studioState=previouslyIssued?rawState:agreementDraftState.forStorage(rawState,status,team,agreementAdviserContent.upgradeDraft);
   const templateVersion = normaliseJsonObject(input.templateVersion || input.template_version);
   const actor = user?.email || user?.name || 'CRM user';
   let rows;

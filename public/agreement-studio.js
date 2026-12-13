@@ -752,9 +752,17 @@ if(!THIS_AGREEMENT_CLIENT_PAGE){bind();renderAll();}
     return next;
   }
   function createState(payload={}){
-    const saved=payload.agreementSet?.studioState;
-    if(saved&&typeof saved==='object'&&Object.keys(saved).length){
-      let restored=hydrateLinkedClient(clone(saved),payload);
+    const saved=window.THIS_AGREEMENT_DRAFT_STATE.read(payload.agreementSet?.studioState);
+    if(!Object.keys(saved).length&&window.THIS_AGREEMENT_DRAFT_STATE.protectedRecord(saved,payload.agreementSet||{}))throw new Error('This historical agreement has no saved document. Contact your administrator before preparing a new draft.');
+    if(Object.keys(saved).length){
+      let restored=clone(saved);
+      if(window.THIS_AGREEMENT_DRAFT_STATE.missing(saved).length){
+        if(window.THIS_AGREEMENT_DRAFT_STATE.protectedRecord(saved,payload.agreementSet||{}))throw new Error('This historical agreement has incomplete saved content. It must be reviewed before a new draft is prepared.');
+        const appType=APP_TYPES[saved.appType]?saved.appType:payload.agreementSet?.appType;
+        const baseline=createState({...payload,agreementSet:{...payload.agreementSet,appType,studioState:{}}});
+        restored=window.THIS_AGREEMENT_DRAFT_STATE.restore(saved,baseline,payload.agreementSet||{});
+      }
+      restored=hydrateLinkedClient(restored,payload);
       const restoredStatus=payload.agreementSet?.status||restored.status||'Draft';
       if(!restored.complianceVersion&&!isLockedIssuedStatus(restoredStatus)) restored=normaliseMandatoryAgreementContent(restored);
       restored.template=normaliseTemplateSettings(restored.template||{});
@@ -804,6 +812,7 @@ If anything needs correcting, or you would like to discuss any part of the agree
     return window.THIS_AGREEMENT_ADVISER_CONTENT.upgradeDraft(next,crmAdvisers);
   }
   function currentSnapshot(){
+    if(window.parent!==window&&!publicToken&&!crmInitialised)throw new Error('Wait for the saved agreement to finish loading before saving or issuing.');
     return {
       title:`${state.client.clientName||'Agreement'} - ${currentType().title}`,
       appType:state.appType,
@@ -856,14 +865,26 @@ If anything needs correcting, or you would like to discuss any part of the agree
       return;
     }
     crmContext={agreementSetId:incomingId,canManageTemplates:Boolean(payload.canManageTemplates)};
-    state=createState(payload);
-    crmInitialised=true;
-    if(readyHandshakeTimer) window.clearInterval(readyHandshakeTimer);
-    if(!crmContext.canManageTemplates) document.querySelector('#templateBtn')?.remove();
-    renderAll();
-    setCrmPresentation();
-    window.THIS_STUDIO_LIBRARY83?.init(payload);
-    post('THIS_AGREEMENT_INITIALISED',{agreementSetId:crmContext.agreementSetId,appType:state.appType,sourceMode:state.sourceMode});
+    crmInitialised=false;
+    try{
+      state=createState(payload);
+      if(!crmContext.canManageTemplates) document.querySelector('#templateBtn')?.remove();
+      renderAll();setCrmPresentation();crmInitialised=true;
+      if(readyHandshakeTimer) window.clearInterval(readyHandshakeTimer);
+      ['#saveBtn','#issueBtn'].forEach(id=>{const button=document.querySelector(id);if(button)button.disabled=state.status==='Accepted';});
+      window.THIS_STUDIO_LIBRARY83?.init(payload);
+      if(state.draftRecoveryV1829){
+        const message='Incomplete draft restored. Review the services and fees, then save to CRM.';
+        $('#saveStatus').textContent=message;toast(message);
+      }
+      post('THIS_AGREEMENT_INITIALISED',{agreementSetId:crmContext.agreementSetId,appType:state.appType,sourceMode:state.sourceMode});
+    }catch(error){
+      ['#scopeRows','#profRows','#govRows','#pages'].forEach(id=>{const area=document.querySelector(id);if(area)area.textContent='Agreement could not be loaded. Close Studio and reopen the draft.';});
+      ['#saveBtn','#issueBtn'].forEach(id=>{const button=document.querySelector(id);if(button)button.disabled=true;});
+      $('#saveStatus').textContent=error.message||'Agreement could not be loaded.';
+      post('THIS_AGREEMENT_LOAD_ERROR',{agreementSetId:crmContext.agreementSetId,message:error.message});
+      throw error;
+    }
   }
   async function loadPublicReview(token){
     publicToken=token;

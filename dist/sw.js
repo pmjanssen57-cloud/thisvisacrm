@@ -1,10 +1,10 @@
-const CACHE_NAME = 'this-crm-shell-v0.18.28';
+const CACHE_NAME = 'this-crm-shell-v0.18.29';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_URLS = [
   '/instructions-load-guard.js', '/instructions-load-guard.css',
   '/instructions-cover.js',
   '/agreement-cover.css',
-  '/agreement-library.js', '/studio-library.js', '/studio-library.css',
+  '/agreement-draft-state.js', '/agreement-library.js', '/studio-library.js', '/studio-library.css',
   '/instructions-case-plan.js', '/instructions-temporary-retirement.js',
   '/instructions-wording.js',
   '/agreement-services.js',

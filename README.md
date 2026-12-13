@@ -1,3 +1,3 @@
-# THiS CRM v0.18.28
+# THiS CRM v0.18.29
 
-Agreement services and fees use persistent removal controls and visible outcome feedback. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.28.txt. Includes Temporary Retirement instructions.
+Confirmed fix for incomplete agreement draft loading that leaves starter services visible and prevents removal. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.29.txt. Includes Temporary Retirement instructions.

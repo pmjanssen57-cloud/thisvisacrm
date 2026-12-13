@@ -1,21 +1,31 @@
-THiS CRM v0.18.28 — Agreement service and fee removal
+THiS CRM v0.18.29 — Repair incomplete agreement drafts
 
-Extract THiS-CRM-v0.18.28.zip and upload the full contents to your existing
-thisvisacrm repository, replacing matching files. Let Netlify build/deploy.
-Then save and close any open agreement, refresh the CRM, and reopen the draft.
-No new environment variable, dependency or database migration is needed.
+Extract THiS-CRM-v0.18.29.zip and upload the full contents to the existing
+thisvisacrm repository, replacing matching files. Let Netlify build and deploy.
+Use this full release in place of v0.18.28. No new dependency, environment
+variable, SQL migration or Squarespace change is required.
 
-In the draft Fees tab, choose Remove on the payment/service row. Choose
-Remove service and payment to remove the selected payment and its unshared
-services, or Remove payment only to retain the work for another payment.
-Shared services stay where another payment covers them. Government fee rows
-also support removal. Save to CRM after reviewing the resulting agreement.
-Fee confirmation resets; service removal also resets the client/scope review.
+After deployment, close Agreement Studio, refresh the CRM and reopen the
+saved draft. Previously incomplete drafts now restore missing authoring
+fields using the correct agreement category and client details. A message
+asks you to review services and fees before saving. Saved custom wording,
+amounts, client details and deliberately empty lists are retained.
+Only fields that were missing are filled. Review any restored defaults.
 
-Issued agreements remain protected. The update does not alter any client
-agreement automatically. It includes v0.18.27 Temporary Retirement instructions
-and the v0.18.26 adviser-team/sign-off update. Existing intake drafts and your
-Squarespace embed are unchanged. All migrations are retained byte-for-byte.
-Do not reset migrations or rename any applied migration.
+Under Client & matter, Scope of services > Remove removes the service and
+leaves its payment for review. Under Fees > Remove, choose Remove service and
+payment to remove both, or Remove payment only when combining payments.
+Services shared by another payment are retained. Save to CRM after review.
 
-This is a complete release ZIP, packaged but not deployed by this session.
+The source of the problem was an empty new draft being stored as a nonempty
+status-only object. Studio interpreted it as complete, then failed before
+refreshing the starter rows. New records now retain an empty shell until the
+first real Studio save. Existing incomplete Draft/Ready records are repaired
+in memory on opening and persisted only when you choose Save to CRM.
+Historical issued/accepted records are not reconstructed or overwritten.
+Failed loads cannot save or issue the displayed starter document.
+
+This release includes the Temporary Retirement instructions and prior adviser
+team/sign-off work. Existing intake records, incomplete forms and all SQL
+migration names/contents remain unchanged. Do not reset migrations.
+Packaged only: this session has not deployed or edited production records.
