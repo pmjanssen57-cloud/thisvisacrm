@@ -1,1 +1,1 @@
-THiS CRM v0.18.26 — Named adviser team and guaranteed name/logo closing blocks across agreements. Existing unissued drafts upgrade after deployment and CRM refresh. Not deployed.
+THiS CRM v0.18.28 — Agreement removal controls. Full release; packaged, not deployed.

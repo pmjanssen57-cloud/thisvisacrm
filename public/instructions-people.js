@@ -39,6 +39,7 @@
   function reviewIssues() {
     const m=model();if(!m?.enabled)return [];
     const issues=[];
+    if(activePackId==='temporary-retirement'&&m.people.some(p=>p.role==='Child'))issues.push('Dependent children cannot be included in a Temporary Retirement application. Review the people covered by this guide.');
     if(!m.people.length||m.people.some(p=>!p.name.trim()))issues.push('Give each person a name.');
     if(m.people.filter(p=>p.role==='Main applicant').length!==1)issues.push('Choose one main applicant.');
     if(!m.introIds.length)issues.push('Choose who the introduction covers.');

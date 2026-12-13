@@ -1,0 +1,30 @@
+THiS CRM v0.18.28 — Agreement removal controls
+
+The reported symptom was a Draft agreement's Fees-tab Remove button doing
+nothing. The exact client draft was not available in this session; removal
+worked in baseline synthetic drafts, and the live site's public agreement
+code matched the tested release apart from line endings.
+
+The update makes removal controls independent of per-row event bindings, so
+replacing/redrawing rows cannot discard the removal handler. It resolves the
+current row by stable ID, and rechecks that ID after the confirmation dialog,
+so a reorder cannot remove a different payment. Repeated binding registers
+one handler. Confirmation callbacks now show visible error feedback instead
+of failing silently. Successful removal reports its outcome beside Save.
+
+Payment-only removal keeps services. Combined removal keeps services covered
+by another payment. Government/scope removal uses the same persistent handler.
+Edited fee/scope confirmations reset for review. Issued statuses remain locked;
+no historical agreement is rewritten, and no production draft is changed by
+this package itself. This is a targeted hardening update; resolution on the
+original reported client draft must be confirmed after deployment.
+
+PASS 97 automated checks (8 removal, 9 instructions, 15 agreement presentation,
+34 intake and 31 Website Studio); production build and PWA validation.
+Browser checks: reordered row removal, payment-only removal, government fee
+removal, captured draft snapshot reopened with removals retained, and a Sent
+agreement refusing removal. Testing used synthetic details only. No agreement
+was issued, email sent or production record edited.
+
+Full release retains Temporary Retirement instructions and previous agreement
+presentation work. No new migration, dependency or Squarespace change.

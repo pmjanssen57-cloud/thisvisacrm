@@ -1,3 +1,3 @@
-# THiS CRM v0.18.26
+# THiS CRM v0.18.28
 
-Consistent adviser-team wording and assigned-adviser sign-off across agreement templates and eligible existing drafts. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.26.txt.
+Agreement services and fees use persistent removal controls and visible outcome feedback. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.28.txt. Includes Temporary Retirement instructions.

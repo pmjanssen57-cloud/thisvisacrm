@@ -1,0 +1,21 @@
+THiS CRM v0.18.28 — Agreement service and fee removal
+
+Extract THiS-CRM-v0.18.28.zip and upload the full contents to your existing
+thisvisacrm repository, replacing matching files. Let Netlify build/deploy.
+Then save and close any open agreement, refresh the CRM, and reopen the draft.
+No new environment variable, dependency or database migration is needed.
+
+In the draft Fees tab, choose Remove on the payment/service row. Choose
+Remove service and payment to remove the selected payment and its unshared
+services, or Remove payment only to retain the work for another payment.
+Shared services stay where another payment covers them. Government fee rows
+also support removal. Save to CRM after reviewing the resulting agreement.
+Fee confirmation resets; service removal also resets the client/scope review.
+
+Issued agreements remain protected. The update does not alter any client
+agreement automatically. It includes v0.18.27 Temporary Retirement instructions
+and the v0.18.26 adviser-team/sign-off update. Existing intake drafts and your
+Squarespace embed are unchanged. All migrations are retained byte-for-byte.
+Do not reset migrations or rename any applied migration.
+
+This is a complete release ZIP, packaged but not deployed by this session.

@@ -67,7 +67,7 @@ function serviceDialog(title,body,actions){
  dialog.setAttribute('aria-labelledby','service-dialog-title');document.body.append(dialog);
  const close=()=>{dialog.close();dialog.remove();if(previous?.isConnected)previous.focus();};
  dialog.querySelector('[data-service-close]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
- actions.forEach(action=>{const button=document.createElement('button');button.type='button';button.className='btn '+(action.primary?'primary':'secondary');button.textContent=action.label;button.onclick=()=>{close();action.run?.();};dialog.querySelector('.service-dialog-actions').append(button);});
+ actions.forEach(action=>{const button=document.createElement('button');button.type='button';button.className='btn '+(action.primary?'primary':'secondary');button.textContent=action.label;button.onclick=()=>{close();try{action.run?.();}catch(error){console.error('Agreement service action failed',error);const message='Could not complete this change. Close and reopen the agreement, then try again.';$('#saveStatus').textContent=message;toast(message);}};dialog.querySelector('.service-dialog-actions').append(button);});
  dialog.showModal();return {dialog,close};
 }
 function editableServices(){if(isLockedIssuedStatus(state.status)){toast('Issued agreements are preserved. Create a new draft to change services.');return false;}return true;}
@@ -104,12 +104,42 @@ function duplicateProfessionalService(index){
 function removeProfessionalService(index){
  if(!editableServices())return;
  const row=state.professionalFees[index];if(!row)return;
+ const paymentId=row.id;
  const remove=(withServices)=>{
-  if(withServices){const unshared=(row.scopeIds||[]).filter(id=>!state.professionalFees.some((other,i)=>i!==index&&(other.scopeIds||[]).includes(id)));state.scope=state.scope.filter(item=>!unshared.includes(item.id));}
-  state.professionalFees.splice(index,1);dirty();renderAll();
+  if(!editableServices())return;
+  const currentIndex=state.professionalFees.findIndex(item=>item.id===paymentId);
+  if(currentIndex<0){toast('This payment has already been removed.');return;}
+  const current=state.professionalFees[currentIndex];
+  if(withServices){const unshared=(current.scopeIds||[]).filter(id=>!state.professionalFees.some((other,i)=>i!==currentIndex&&(other.scopeIds||[]).includes(id)));state.scope=state.scope.filter(item=>!unshared.includes(item.id));}
+  state.professionalFees.splice(currentIndex,1);state.feeConfirmed=false;if(withServices)state.clientChecked=false;
+  dirty();renderAll();const message=withServices?'Service and payment removed.':'Payment removed; check any services that remain.';
+  $('#saveStatus').textContent='Draft not saved — '+message;toast(message);
  };
  if(!(row.scopeIds||[]).length){remove(false);return;}
  serviceDialog('Remove service or payment',`<p><strong>${esc(row.description)}</strong></p><p>Remove the service and its payment together, or remove only the payment when combining work into another fee. Services also covered by another payment remain in the scope.</p>`,[{label:'Cancel'},{label:'Remove payment only',run:()=>remove(false)},{label:'Remove service and payment',primary:true,run:()=>remove(true)}]);
+}
+// One persistent handler survives fee/scope row replacement. Resolve the current
+// record by its stable ID, rather than retaining a stale render-time index.
+let agreementRemovalBound=false;
+function bindAgreementRemoval(){
+ if(agreementRemovalBound)return;agreementRemovalBound=true;
+ document.addEventListener('click',event=>{
+  const button=event.target.closest?.('[data-prof-remove],[data-gov-remove],[data-scope-remove]');
+  if(!button)return;event.preventDefault();
+  try{
+   if(!editableServices())return;
+   const kind=button.hasAttribute('data-prof-remove')?'prof':button.hasAttribute('data-gov-remove')?'gov':'scope';
+   const row=button.closest(`[data-${kind}-row]`);if(!row)return;
+   const items=kind==='prof'?state.professionalFees:kind==='gov'?state.governmentFees:state.scope;
+   const id=row.dataset.removalId;
+   const index=id?items.findIndex(item=>String(item.id)===id):Number(row.dataset[`${kind}Row`]);
+   if(!Number.isInteger(index)||index<0||!items[index])throw new Error('The selected row changed. Close and reopen this agreement, then try again.');
+   if(kind==='prof'){removeProfessionalService(index);return;}
+   items.splice(index,1);state.feeConfirmed=false;if(kind==='scope')state.clientChecked=false;
+   dirty();renderAll();const message=kind==='gov'?'Government fee removed.':'Service removed; review any linked payments.';
+   $('#saveStatus').textContent='Draft not saved — '+message;toast(message);
+  }catch(error){console.error('Agreement removal failed',error);const message='Could not remove this item. Close and reopen the agreement, then try again.';$('#saveStatus').textContent=message;toast(message);}
+ },true);
 }
 function renderServiceLinks(row){
  let field=$('#professionalFeeScopeLinks');if(!field){field=document.createElement('fieldset');field.id='professionalFeeScopeLinks';field.className='service-payment-links';$('#professionalFeeDescription').closest('.field').after(field);}
@@ -416,10 +446,10 @@ function renderMatter(){
  const limited=state.compliance.licenceType==='Limited';
  ['provisionalSupervisorNameWrap','provisionalSupervisorLicenceWrap'].forEach(id=>{const el=$('#'+id);if(el)el.style.display=provisional?'block':'none'});
  const limitedWrap=$('#limitedScopeWrap'); if(limitedWrap) limitedWrap.style.display=limited?'block':'none';
- $('#scopeRows').innerHTML=state.scope.map((r,i)=>`<div class="repeatrow" data-scope-row="${i}"><div class="checkrow"><input type="checkbox" data-scope-enable ${r.enabled?'checked':''}><input class="input" data-scope-text value="${esc(r.text)}"></div><div class="rowactions"><div class="reorder-actions"><button class="btn secondary small" type="button" data-scope-move="up" ${i===0?'disabled':''}>↑ Up</button><button class="btn secondary small" type="button" data-scope-move="down" ${i===state.scope.length-1?'disabled':''}>↓ Down</button></div><button class="btn secondary small" type="button" data-reuse-scope83="${i}">Save block</button><button class="btn danger small" type="button" data-scope-remove>Remove</button></div></div>`).join('');
+ $('#scopeRows').innerHTML=state.scope.map((r,i)=>`<div class="repeatrow" data-scope-row="${i}" data-removal-id="${esc(r.id||'')}"><div class="checkrow"><input type="checkbox" data-scope-enable ${r.enabled?'checked':''}><input class="input" data-scope-text value="${esc(r.text)}"></div><div class="rowactions"><div class="reorder-actions"><button class="btn secondary small" type="button" data-scope-move="up" ${i===0?'disabled':''}>↑ Up</button><button class="btn secondary small" type="button" data-scope-move="down" ${i===state.scope.length-1?'disabled':''}>↓ Down</button></div><button class="btn secondary small" type="button" data-reuse-scope83="${i}">Save block</button><button class="btn danger small" type="button" data-scope-remove>Remove</button></div></div>`).join('');
  bindRepeats();
 }
-function renderFees(){$('#profRows').innerHTML=state.professionalFees.map((r,i)=>`<article class="fee-editor-card" data-prof-row="${i}"><div class="fee-editor-number">${i+1}</div><div class="fee-editor-copy"><strong>${esc(r.description||'Untitled payment stage')}</strong><span class="fee-editor-amount">${esc(r.amount||'Amount not set')}</span><p>${esc(r.trigger||'Payment trigger not set')}</p>${(r.scopeIds||[]).length?`<p class="service-fee-scope">Covers: ${esc(agreementMerge83(linkedServiceText(r),false))}</p>`:''}</div><div class="fee-editor-actions"><button class="btn secondary small" type="button" data-prof-move="up" ${i===0?'disabled':''}>↑ Up</button><button class="btn secondary small" type="button" data-prof-move="down" ${i===state.professionalFees.length-1?'disabled':''}>↓ Down</button><button class="btn secondary small" type="button" data-prof-edit>Edit</button><button class="btn secondary small" type="button" data-reuse-payment83="${i}">Save block</button><button class="btn secondary small" type="button" data-prof-duplicate>Duplicate</button><button class="btn danger small" type="button" data-prof-remove>Remove</button></div></article>`).join('');$('#govRows').innerHTML=state.governmentFees.map((r,i)=>`<article class="fee-editor-card" data-gov-row="${i}"><div class="fee-editor-number">${i+1}</div><div class="fee-editor-copy"><strong>${esc(r.agency||'Agency not set')}</strong><span class="fee-editor-amount">${esc(r.amount||'Amount not set')}</span><p>${esc(r.application||'Application type not set')}</p></div><div class="fee-editor-actions"><button class="btn secondary small" type="button" data-gov-move="up" ${i===0?'disabled':''}>↑ Up</button><button class="btn secondary small" type="button" data-gov-move="down" ${i===state.governmentFees.length-1?'disabled':''}>↓ Down</button><button class="btn secondary small" type="button" data-gov-edit>Edit</button><button class="btn danger small" type="button" data-gov-remove>Remove</button></div></article>`).join('');bindRepeats()}
+function renderFees(){$('#profRows').innerHTML=state.professionalFees.map((r,i)=>`<article class="fee-editor-card" data-prof-row="${i}" data-removal-id="${esc(r.id||'')}"><div class="fee-editor-number">${i+1}</div><div class="fee-editor-copy"><strong>${esc(r.description||'Untitled payment stage')}</strong><span class="fee-editor-amount">${esc(r.amount||'Amount not set')}</span><p>${esc(r.trigger||'Payment trigger not set')}</p>${(r.scopeIds||[]).length?`<p class="service-fee-scope">Covers: ${esc(agreementMerge83(linkedServiceText(r),false))}</p>`:''}</div><div class="fee-editor-actions"><button class="btn secondary small" type="button" data-prof-move="up" ${i===0?'disabled':''}>↑ Up</button><button class="btn secondary small" type="button" data-prof-move="down" ${i===state.professionalFees.length-1?'disabled':''}>↓ Down</button><button class="btn secondary small" type="button" data-prof-edit>Edit</button><button class="btn secondary small" type="button" data-reuse-payment83="${i}">Save block</button><button class="btn secondary small" type="button" data-prof-duplicate>Duplicate</button><button class="btn danger small" type="button" data-prof-remove>Remove</button></div></article>`).join('');$('#govRows').innerHTML=state.governmentFees.map((r,i)=>`<article class="fee-editor-card" data-gov-row="${i}" data-removal-id="${esc(r.id||'')}"><div class="fee-editor-number">${i+1}</div><div class="fee-editor-copy"><strong>${esc(r.agency||'Agency not set')}</strong><span class="fee-editor-amount">${esc(r.amount||'Amount not set')}</span><p>${esc(r.application||'Application type not set')}</p></div><div class="fee-editor-actions"><button class="btn secondary small" type="button" data-gov-move="up" ${i===0?'disabled':''}>↑ Up</button><button class="btn secondary small" type="button" data-gov-move="down" ${i===state.governmentFees.length-1?'disabled':''}>↓ Down</button><button class="btn secondary small" type="button" data-gov-edit>Edit</button><button class="btn danger small" type="button" data-gov-remove>Remove</button></div></article>`).join('');bindRepeats()}
 function renderSigning(){
  const norm=value=>String(value||'').trim().toLowerCase();
  const principalName=norm(state.client?.clientName);
@@ -530,9 +560,10 @@ function commitGovernmentFee(){
  dirty();closeGovernmentFeeEditor();renderFees();renderPages();
 }
 function bindRepeats(){
- $$('[data-scope-row]').forEach(row=>{let i=+row.dataset.scopeRow;row.querySelector('[data-scope-enable]').onchange=e=>{state.scope[i].enabled=e.target.checked;dirty();renderFees();renderServiceTools();renderPages()};row.querySelector('[data-scope-text]').oninput=e=>{state.scope[i].text=e.target.value;dirty();renderFees();renderServiceTools();renderPages()};row.querySelectorAll('[data-scope-move]').forEach(button=>button.onclick=()=>{if(moveOrderedItem(state.scope,i,button.dataset.scopeMove)){dirty();renderMatter();renderPages()}});row.querySelector('[data-scope-remove]').onclick=()=>{state.scope.splice(i,1);dirty();renderAll()}});
- $$('[data-prof-row]').forEach(row=>{let i=+row.dataset.profRow;row.querySelectorAll('[data-prof-move]').forEach(button=>button.onclick=()=>{if(moveOrderedItem(state.professionalFees,i,button.dataset.profMove)){dirty();renderFees();renderPages()}});row.querySelector('[data-prof-edit]').onclick=()=>openProfessionalFeeEditor(state.professionalFees[i]?.id||'');row.querySelector('[data-prof-duplicate]').onclick=()=>duplicateProfessionalService(i);row.querySelector('[data-prof-remove]').onclick=()=>removeProfessionalService(i)});
- $$('[data-gov-row]').forEach(row=>{let i=+row.dataset.govRow;row.querySelectorAll('[data-gov-move]').forEach(button=>button.onclick=()=>{if(moveOrderedItem(state.governmentFees,i,button.dataset.govMove)){dirty();renderFees();renderPages()}});row.querySelector('[data-gov-edit]').onclick=()=>openGovernmentFeeEditor(state.governmentFees[i]?.id||'');row.querySelector('[data-gov-remove]').onclick=()=>{state.governmentFees.splice(i,1);dirty();renderFees();renderPages()}});
+ bindAgreementRemoval();
+ $$('[data-scope-row]').forEach(row=>{let i=+row.dataset.scopeRow;row.querySelector('[data-scope-enable]').onchange=e=>{state.scope[i].enabled=e.target.checked;dirty();renderFees();renderServiceTools();renderPages()};row.querySelector('[data-scope-text]').oninput=e=>{state.scope[i].text=e.target.value;dirty();renderFees();renderServiceTools();renderPages()};row.querySelectorAll('[data-scope-move]').forEach(button=>button.onclick=()=>{if(moveOrderedItem(state.scope,i,button.dataset.scopeMove)){dirty();renderMatter();renderPages()}})});
+ $$('[data-prof-row]').forEach(row=>{let i=+row.dataset.profRow;row.querySelectorAll('[data-prof-move]').forEach(button=>button.onclick=()=>{if(moveOrderedItem(state.professionalFees,i,button.dataset.profMove)){dirty();renderFees();renderPages()}});row.querySelector('[data-prof-edit]').onclick=()=>openProfessionalFeeEditor(state.professionalFees[i]?.id||'');row.querySelector('[data-prof-duplicate]').onclick=()=>duplicateProfessionalService(i)});
+ $$('[data-gov-row]').forEach(row=>{let i=+row.dataset.govRow;row.querySelectorAll('[data-gov-move]').forEach(button=>button.onclick=()=>{if(moveOrderedItem(state.governmentFees,i,button.dataset.govMove)){dirty();renderFees();renderPages()}});row.querySelector('[data-gov-edit]').onclick=()=>openGovernmentFeeEditor(state.governmentFees[i]?.id||'')});
  $$('[data-sign-row]').forEach(row=>{let i=+row.dataset.signRow;row.querySelectorAll('[data-sf]').forEach(el=>el.oninput=e=>{state.signatories[i][el.dataset.sf]=e.target.value;if(i===principalSignatoryIndex()&&(el.dataset.sf==='email'||el.dataset.sf==='name'))syncClientFromPrincipal();dirty();renderHeader();renderPages()});const required=row.querySelector('[data-sf-required]');if(required)required.onchange=e=>{state.signatories[i].required=e.target.checked;dirty();renderPages()};const remove=row.querySelector('[data-sign-remove]');if(remove)remove.onclick=()=>{state.signatories.splice(i,1);renderAll()}})
 }
 function bindInlineEdits(){if(!editMode)return;$$('#pages .editable').forEach(el=>{el.contentEditable='true';el.addEventListener('blur',()=>{const k=el.dataset.edit,id=el.dataset.id;if(k==='coverHeading')state.template.coverHeading=el.textContent.trim();else if(k==='coverSubtitle')state.template.coverSubtitle=el.textContent.trim();else if(k==='title')state.sections.find(s=>s.id===id).title=el.textContent.trim();else if(k==='number'){const sec=state.sections.find(s=>s.id===id);sec.numberMode='manual';sec.manualNumber=el.textContent.trim();}else if(k==='body'){const fragments=$$('#pages [data-edit="body"]').filter(fragment=>fragment.dataset.id===id);state.sections.find(s=>s.id===id).body=fragments.map(fragment=>fragment.innerHTML).join('')}dirty();renderSectionList();renderContentEditor()});el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();renderPages()}if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();el.blur()}})})}

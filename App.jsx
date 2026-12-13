@@ -245,6 +245,7 @@ const DEFAULT_CASE_TYPES = [
   'Partner Residence',
   'Parent Residence',
   'Parent Retirement',
+  'Temporary Retirement Visitor Visa',
   'Active Investor',
   'AEWV Only',
   'Visitor Visa',
@@ -260,6 +261,7 @@ const INSTRUCTION_PACK_OPTIONS = [
   { value: 'blank', label: 'Blank instructions - create your own' },
   { value: 'smc', label: 'Skilled Migrant Category' },
   { value: 'investor', label: 'Active Investor Plus Category' },
+  { value: 'temporary-retirement', label: 'Temporary Retirement Visitor Visa' },
   { value: 'parent', label: 'Parent Residence Category' },
   { value: 'family', label: 'Family Category - Partnership' },
   { value: 'pwv', label: 'Partnership Work Visa Only' },
@@ -289,6 +291,7 @@ function instructionPackFromCaseType(caseType = '') {
   const value = String(caseType || '').toLowerCase();
   if (value.includes('smc') || value.includes('skilled migrant')) return 'smc';
   if (value.includes('active investor') || value.includes('investor')) return 'investor';
+  if (value.includes('temporary retirement')) return 'temporary-retirement';
   if (value.includes('parent')) return 'parent';
   if (value.includes('partner residence') || value.includes('partnership residence')) return 'family';
   if (value.includes('partner wv') || value.includes('partnership work')) return 'pwv';

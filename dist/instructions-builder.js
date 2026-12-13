@@ -73,7 +73,7 @@
   function standardWording80(d=doc(),b=block()) {
     const plan=window.THIS_INSTRUCTION_PLAN_WORDING, master=window.THIS_INSTRUCTION_STANDARD_WORDING?.roadmaps?.[activePackId];
     if(!plan)return '';
-    if(selection()==='intro')return state.selectedDoc==='roadmap'?plan.introduction:state.selectedDoc==='documents'?plan.documents:'';
+    if(selection()==='intro'){if(activePackId==='temporary-retirement')return PACK_DEFINITIONS[activePackId].docs[state.selectedDoc]?.intro||'';return state.selectedDoc==='roadmap'?plan.introduction:state.selectedDoc==='documents'?plan.documents:'';}
     if(state.selectedDoc!=='roadmap'||b?.customSectionV01743||b?.familyBlock72)return '';
     return master?.sections.find(item=>item.id===b?.id)?.html || '';
   }
@@ -225,20 +225,29 @@
       d.enabled = packId==='blank' || ['roadmap','documents'].includes(id);
       if(packId!=='blank'){
       d.coverSubtitle = PACK_LABELS[packId]; d.caseNote = '';
-      d.intro = id === 'roadmap'
+      d.intro = packId === 'temporary-retirement' ? PACK_DEFINITIONS[packId].docs[id].intro : id === 'roadmap'
         ? window.THIS_INSTRUCTION_PLAN_WORDING.introduction
         : window.THIS_INSTRUCTION_PLAN_WORDING.documents;
       }
       if (id === 'documents') d.blocks.forEach(b => {
-        const familyCategory = ['family','pwv','parent','aewv-family'].includes(packId);
+        const familyCategory = ['family','pwv','parent','aewv-family','temporary-retirement'].includes(packId);
         b.enabled = !/custody|relationship/.test(b.id) || familyCategory;
-        if(b.id==='identity'){b.html='<p>Provide the identity records selected below, for the people named against each item.</p>';b.templateHtml=b.html;b.clientTailoredV01743=true;}
+        if(b.id==='identity'&&packId!=='temporary-retirement'){b.html='<p>Provide the identity records selected below, for the people named against each item.</p>';b.templateHtml=b.html;b.clientTailoredV01743=true;}
         if(b.id==='character')b.builder72CountryGuidance=true;
       });
     });
     for(const item of window.THIS_CASE_PLAN81.documentBlocks||[]){
       if(!next.docs.documents?.blocks.some(b=>b.id===item.id))continue;
       next.instructionPeopleV51.requirements[`documents:${item.id}`]=item.requests.map(r=>({id:`requirement-${uid()}`,title:r.title,note:r.note,enabled:true,personIds:next.instructionPeopleV51.people.filter(p=>r.for==='couple'?['Main applicant','Partner'].includes(p.role):p.role==='Child').map(p=>p.id)}));
+    }
+    if(packId==='temporary-retirement') {
+      for(const b of next.docs.documents.blocks) {
+        b.requests ||= structuredClone(window.THIS_TEMPORARY_RETIREMENT.pack.docs.documents.blocks.find(x=>x.id===b.id)?.requests||[]);
+        next.instructionPeopleV51.requirements[`documents:${b.id}`]=(b.requests||[]).map(r=>({
+          id:`requirement-${uid()}`,title:r.title,note:r.note,enabled:true,
+          personIds:next.instructionPeopleV51.people.filter(p=>r.roles.includes(p.role)).map(p=>p.id)
+        }));
+      }
     }
     next.selectedDoc = next.docs.roadmap ? 'roadmap' : Object.keys(next.docs)[0];
     if(packId!=='blank')putMaster83(next,window.THIS_STUDIO_LIBRARY83?.published(packId));
@@ -886,6 +895,7 @@
       Object.assign(state.client,{preparedFor:'{{preparedFor}}',firstName:'{{firstName}}',agreedPathway:'{{agreedPathway}}',applicationType:'{{agreedPathway}}',requiredFor:'{{preparedFor}}'});
       state.inlineEdits={};
       for(const item of window.THIS_CASE_PLAN81.documentBlocks||[]){
+        if(category==='temporary-retirement'&&item.id!=='relationship')continue;
         const d=state.docs.documents;if(!d)continue;let b=d.blocks.find(b=>b.id===item.id);
         if(!b){b={id:item.id,title:item.title,html:item.html,templateHtml:item.html,enabled:false};d.blocks.push(b);}
         b.requests=item.requests.map(r=>({title:r.title,note:r.note,roles:r.for==='couple'?['Main applicant','Partner']:['Child']}));

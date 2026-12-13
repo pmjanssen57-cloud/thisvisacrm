@@ -1,0 +1,99 @@
+{
+  "smc": {
+    "intro": "Thank you for asking us to help with your plans. Following our consultation, we have agreed to proceed with Saved pathway. This Road Map explains how we will work through the application with you, what we need from you and what happens next.\n\nStart with the documents requested in the accompanying Documentation Guide. Send us what you have, and let us know if anything is unclear or difficult to obtain. We will review the evidence, work through any gaps with you and keep you informed as the application progresses.",
+    "documentsIntro": "This guide sets out the documents we need for Saved pathway. Each request shows who needs to provide it and what to send.\n\nPlease send complete, readable colour PDF scans unless an item asks for a different format. Start with the documents you already have and let us know about anything that is missing, inconsistent or likely to take time. We will guide you on the timing of medical examinations, police certificates and other time-sensitive evidence.",
+    "roadmap": {
+      "strategy": "<p>Following our consultation, we have agreed to proceed with <strong>Saved pathway</strong>. The steps below explain how we will work through the application with you.</p><p>Your employment with Existing company is central to this application. We will review the employment agreement and job description carefully, because these documents need to support the pathway we have discussed.</p><div class=\"strategy-grid\"><div class=\"strategy-card\"><span class=\"card-number\">1</span><h3>Prepare the evidence</h3><p>You will gather the selected documents. We will review them and work through any gaps with you.</p></div><div class=\"strategy-card\"><span class=\"card-number\">2</span><h3>Prepare your application</h3><p>Once we have the key documents and the selected preparation stages are complete, we will draft your application and send it to you to check.</p></div><div class=\"strategy-card\"><span class=\"card-number\">3</span><h3>Submit and manage the application</h3><p>We will submit the application with your approval and continue to manage it through the processing stage.</p></div><div class=\"strategy-card\"><span class=\"card-number\">4</span><h3>After the decision</h3><p>If the visa is approved, we will explain its conditions and the next steps relevant to your plans.</p></div></div>",
+      "timeline": "<div class=\"timeline\"><div class=\"timeline-item\"><span class=\"timeline-step\">Step 1</span><div><h3>Prepare the documents</h3><p>Gather the documents requested in your Documentation Guide. We will check them and work through any missing information with you.</p><span class=\"time-pill\">Start here</span></div></div><div class=\"timeline-item\"><span class=\"timeline-step\">Step 2</span><div><h3>Review the employment</h3><p>Send us the employment agreement and job description with Existing company. We will check the role carefully before it is relied on for the application.</p><span class=\"time-pill\">At the employment stage</span></div></div><div class=\"timeline-item\"><span class=\"timeline-step\">Step 3</span><div><h3>Residence application</h3><p>Once we have the key documents, we will draft the application and send it to you to check. We will submit it with your approval and manage it through the processing stage.</p><span class=\"time-pill\">Once the documents are ready</span></div></div><div class=\"timeline-item\"><span class=\"timeline-step\">Step 4</span><div><h3>After the decision</h3><p>If the visa is approved, we will explain its conditions and the next immigration steps relevant to your plans.</p><span class=\"time-pill\">Following the decision</span></div></div></div>",
+      "category": "<p>We will prepare the application on the <strong>Saved pathway</strong> basis discussed with you. The stages selected below and the requests in your Documentation Guide make up our plan for getting the application ready.</p><p>We will check that the completed evidence supports this basis and discuss any issue with you before the application proceeds.</p>",
+      "employment": "<p>Your employment with Existing company is central to this application. We will review the employment agreement and job description carefully, because these documents need to support the pathway we have discussed.</p><p>Please tell us promptly about changes to the employer, role, location, hours, duties or pay so that we can check their effect on the application.</p>",
+      "next": "<p>Your first step is to work through the requested documents. Send us what you have and tell us early if a document is likely to take time.</p><p>We will review the information, explain any gaps and prepare the application for you to check. Please contact us whenever you have a question or your circumstances change. We look forward to working through the process with you.</p>"
+    },
+    "documents": {
+      "employment": "<p>Please send us the employment agreement and job description for Existing company.</p><p>We will review these carefully and let you know if anything needs clarification or further supporting evidence.</p>"
+    },
+    "steps": [
+      [
+        "Prepare the documents",
+        "Gather the documents requested in your Documentation Guide. We will check them and work through any missing information with you.",
+        "Start here"
+      ],
+      [
+        "Review the employment",
+        "Send us the employment agreement and job description with Existing company. We will check the role carefully before it is relied on for the application.",
+        "At the employment stage"
+      ],
+      [
+        "Residence application",
+        "Once we have the key documents, we will draft the application and send it to you to check. We will submit it with your approval and manage it through the processing stage.",
+        "Once the documents are ready"
+      ],
+      [
+        "After the decision",
+        "If the visa is approved, we will explain its conditions and the next immigration steps relevant to your plans.",
+        "Following the decision"
+      ]
+    ],
+    "omitEmployment": false
+  },
+  "investor": {
+    "intro": "Thank you for asking us to help with your plans. Following our consultation, we have agreed to proceed with Saved pathway. This Road Map explains how we will work through the application with you, what we need from you and what happens next.\n\nStart with the documents requested in the accompanying Documentation Guide. Send us what you have, and let us know if anything is unclear or difficult to obtain. We will review the evidence, work through any gaps with you and keep you informed as the application progresses.",
+    "documentsIntro": "This guide sets out the documents we need for Saved pathway. Each request shows who needs to provide it and what to send.\n\nPlease send complete, readable colour PDF scans unless an item asks for a different format. Start with the documents you already have and let us know about anything that is missing, inconsistent or likely to take time. We will guide you on the timing of medical examinations, police certificates and other time-sensitive evidence.",
+    "roadmap": {
+      "strategy": "<p>Following our consultation, we have agreed to proceed with <strong>Saved pathway</strong>. We will work through the stages set out below and keep you informed as the application progresses.</p><p>Your employment with Existing company is central to this application. We will review the employment agreement and job description carefully, because these documents need to support the pathway we have discussed.</p>",
+      "next": "<p>Your first step is to work through the requested documents. Send us what you have and tell us early if a document is likely to take time.</p><p>We will review the information, explain any gaps and prepare the application for you to check. Please contact us whenever you have a question or your circumstances change. We look forward to working through the process with you.</p>"
+    },
+    "documents": {
+      "employment": "<p>Please send us the employment agreement and job description for Existing company.</p><p>We will review these carefully and let you know if anything needs clarification or further supporting evidence.</p>"
+    },
+    "steps": []
+  },
+  "parent": {
+    "intro": "Thank you for asking us to help with your plans. Following our consultation, we have agreed to proceed with Saved pathway. This Road Map explains how we will work through the application with you, what we need from you and what happens next.\n\nStart with the documents requested in the accompanying Documentation Guide. Send us what you have, and let us know if anything is unclear or difficult to obtain. We will review the evidence, work through any gaps with you and keep you informed as the application progresses.",
+    "documentsIntro": "This guide sets out the documents we need for Saved pathway. Each request shows who needs to provide it and what to send.\n\nPlease send complete, readable colour PDF scans unless an item asks for a different format. Start with the documents you already have and let us know about anything that is missing, inconsistent or likely to take time. We will guide you on the timing of medical examinations, police certificates and other time-sensitive evidence.",
+    "roadmap": {
+      "strategy": "<p>Following our consultation, we have agreed to proceed with <strong>Saved pathway</strong>. We will work through the stages set out below and keep you informed as the application progresses.</p><p>Your employment with Existing company is central to this application. We will review the employment agreement and job description carefully, because these documents need to support the pathway we have discussed.</p>",
+      "next": "<p>Your first step is to work through the requested documents. Send us what you have and tell us early if a document is likely to take time.</p><p>We will review the information, explain any gaps and prepare the application for you to check. Please contact us whenever you have a question or your circumstances change. We look forward to working through the process with you.</p>"
+    },
+    "documents": {
+      "employment": "<p>Please send us the employment agreement and job description for Existing company.</p><p>We will review these carefully and let you know if anything needs clarification or further supporting evidence.</p>"
+    },
+    "steps": []
+  },
+  "visitor": {
+    "intro": "Thank you for asking us to help with your plans. Following our consultation, we have agreed to proceed with Saved pathway. This Road Map explains how we will work through the application with you, what we need from you and what happens next.\n\nStart with the documents requested in the accompanying Documentation Guide. Send us what you have, and let us know if anything is unclear or difficult to obtain. We will review the evidence, work through any gaps with you and keep you informed as the application progresses.",
+    "documentsIntro": "This guide sets out the documents we need for Saved pathway. Each request shows who needs to provide it and what to send.\n\nPlease send complete, readable colour PDF scans unless an item asks for a different format. Start with the documents you already have and let us know about anything that is missing, inconsistent or likely to take time. We will guide you on the timing of medical examinations, police certificates and other time-sensitive evidence.",
+    "roadmap": {
+      "strategy": "<p>Following our consultation, we have agreed to proceed with <strong>Saved pathway</strong>. We will work through the stages set out below and keep you informed as the application progresses.</p><p>We will prepare the application for Holiday. The evidence requests below support that travel plan.</p>",
+      "next": "<p>Your first step is to work through the requested documents. Send us what you have and tell us early if a document is likely to take time.</p><p>We will review the information, explain any gaps and prepare the application for you to check. Please contact us whenever you have a question or your circumstances change. We look forward to working through the process with you.</p>"
+    },
+    "documents": {
+      "employment": "<p>Please send us the employment agreement and job description for Existing company.</p><p>We will review these carefully and let you know if anything needs clarification or further supporting evidence.</p>"
+    },
+    "steps": []
+  },
+  "student": {
+    "intro": "Thank you for asking us to help with your plans. Following our consultation, we have agreed to proceed with Saved pathway. This Road Map explains how we will work through the application with you, what we need from you and what happens next.\n\nStart with the documents requested in the accompanying Documentation Guide. Send us what you have, and let us know if anything is unclear or difficult to obtain. We will review the evidence, work through any gaps with you and keep you informed as the application progresses.",
+    "documentsIntro": "This guide sets out the documents we need for Saved pathway. Each request shows who needs to provide it and what to send.\n\nPlease send complete, readable colour PDF scans unless an item asks for a different format. Start with the documents you already have and let us know about anything that is missing, inconsistent or likely to take time. We will guide you on the timing of medical examinations, police certificates and other time-sensitive evidence.",
+    "roadmap": {
+      "strategy": "<p>Following our consultation, we have agreed to proceed with <strong>Saved pathway</strong>. We will work through the stages set out below and keep you informed as the application progresses.</p><p>Your employment with Existing company is central to this application. We will review the employment agreement and job description carefully, because these documents need to support the pathway we have discussed.</p>",
+      "next": "<p>Your first step is to work through the requested documents. Send us what you have and tell us early if a document is likely to take time.</p><p>We will review the information, explain any gaps and prepare the application for you to check. Please contact us whenever you have a question or your circumstances change. We look forward to working through the process with you.</p>"
+    },
+    "documents": {
+      "employment": "<p>Please send us the employment agreement and job description for Existing company.</p><p>We will review these carefully and let you know if anything needs clarification or further supporting evidence.</p>"
+    },
+    "steps": []
+  },
+  "res-approved-parent-ret": {
+    "intro": "Thank you for asking us to help with your plans. Following our consultation, we have agreed to proceed with Saved pathway. This Road Map explains how we will work through the application with you, what we need from you and what happens next.\n\nStart with the documents requested in the accompanying Documentation Guide. Send us what you have, and let us know if anything is unclear or difficult to obtain. We will review the evidence, work through any gaps with you and keep you informed as the application progresses.",
+    "documentsIntro": "This guide sets out the documents we need for Saved pathway. Each request shows who needs to provide it and what to send.\n\nPlease send complete, readable colour PDF scans unless an item asks for a different format. Start with the documents you already have and let us know about anything that is missing, inconsistent or likely to take time. We will guide you on the timing of medical examinations, police certificates and other time-sensitive evidence.",
+    "roadmap": {
+      "strategy": "<p>Following our consultation, we have agreed to proceed with <strong>Saved pathway</strong>. We will work through the stages set out below and keep you informed as the application progresses.</p><p>Your employment with Existing company is central to this application. We will review the employment agreement and job description carefully, because these documents need to support the pathway we have discussed.</p>",
+      "next": "<p>Your first step is to work through the requested documents. Send us what you have and tell us early if a document is likely to take time.</p><p>We will review the information, explain any gaps and prepare the application for you to check. Please contact us whenever you have a question or your circumstances change. We look forward to working through the process with you.</p>"
+    },
+    "documents": {
+      "employment": "<p>Please send us the employment agreement and job description for Existing company.</p><p>We will review these carefully and let you know if anything needs clarification or further supporting evidence.</p>"
+    },
+    "steps": []
+  }
+}

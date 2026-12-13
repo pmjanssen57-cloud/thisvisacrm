@@ -1,0 +1,30 @@
+THiS CRM v0.18.27 — Temporary Retirement Visitor Visa instructions
+
+Adds a dedicated application category to the CRM and Instructions Studio,
+with a reusable Road Map and Documentation Guide using the shared cover,
+pagination, applicant checklist and adviser sign-off presentation.
+
+Covers age and partner eligibility; separate investment, maintenance and
+annual income requirements; lawful source, ownership and valuation records;
+acceptable investment categories and managed fund/property limitations;
+current banking transfer restrictions and limited secured-borrowing route;
+approval in principle, the three-month transfer/investment/evidence deadline;
+insurance rating, annual limit, benefit requirements, permitted exclusions
+and 24-month renewal arrangements; and ongoing compliance/further visas.
+Processing estimates and application fees are deliberately not hard-coded.
+
+Case-fact generation retains the category-specific eligibility, timing and
+insurance wording. New client copies seed the detailed evidence requests
+even after the older library format has compacted away request metadata.
+The team master can be maintained using the existing versioned library.
+Existing client snapshots and published templates are not overwritten.
+
+Validation: 89 checks passed (9 instructions, 15 agreements, 34 intake and
+31 Website Studio), Node 20 production build and PWA validation. Browser
+review covered both guides, the built-in master editor, principal/partner
+checklists, custom wording saved and reopened, and existing visitor category.
+The final case-plan safety check verifies that rebuilding retains age and
+dependent-child eligibility wording, as well as the timing and insurance.
+
+No new SQL migration or Squarespace change. See UPLOAD-CHECKLIST.txt and
+TEMPORARY-RETIREMENT-POLICY-REVIEW.md. Packaged only; not deployed.

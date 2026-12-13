@@ -1,42 +1,21 @@
-THiS CRM v0.18.26 — Adviser team and agreement sign-off
+THiS CRM v0.18.28 — Agreement service and fee removal
 
-INSTALL
-Extract THiS-CRM-v0.18.26.zip. Upload its full contents to the existing
-thisvisacrm repository, replacing matching files, and let Netlify build/deploy.
-Keep package.json, yarn.lock, netlify.toml, public, src, netlify and scripts
-at the root. Keep existing environment variable values, including the renewed
-Microsoft credential. No new environment setting or dependency is required.
+Extract THiS-CRM-v0.18.28.zip and upload the full contents to your existing
+thisvisacrm repository, replacing matching files. Let Netlify build/deploy.
+Then save and close any open agreement, refresh the CRM, and reopen the draft.
+No new environment variable, dependency or database migration is needed.
 
-AFTER DEPLOYMENT
-Refresh the CRM. The first full CRM load updates eligible existing Draft and
-Ready agreements and current team/legacy master templates. It does not wait
-for each draft to be opened and saved. Later agreement reads also check for
-pending updates. Open a draft and check:
-- Service details names Darrell Enright, Nadia Herbst and Paul Janssen,
-  using their current CRM IAA licence details.
-- The closing block has Yours sincerely, the assigned adviser name and licence
-  details, and the Turner Hopkins logo. It moves onto a new page when needed.
-- Tailored scope, fees, client/signatory details and custom clauses remain.
-- Client and signatory details checked must be confirmed again before issue.
+In the draft Fees tab, choose Remove on the payment/service row. Choose
+Remove service and payment to remove the selected payment and its unshared
+services, or Remove payment only to retain the work for another payment.
+Shared services stay where another payment covers them. Government fee rows
+also support removal. Save to CRM after reviewing the resulting agreement.
+Fee confirmation resets; service removal also resets the client/scope review.
 
-The update is limited to never-issued Draft/Ready records without recorded
-signatories or manual completion history. Sent, Viewed, Partially signed,
-Accepted, Completed externally and other historical records are preserved.
-A row with issue/acceptance evidence is also skipped even if labelled Draft.
-An edit or issue that happens during the update wins; a newer edit is not
-overwritten. A skipped draft is reconsidered on a later refresh if eligible.
+Issued agreements remain protected. The update does not alter any client
+agreement automatically. It includes v0.18.27 Temporary Retirement instructions
+and the v0.18.26 adviser-team/sign-off update. Existing intake drafts and your
+Squarespace embed are unchanged. All migrations are retained byte-for-byte.
+Do not reset migrations or rename any applied migration.
 
-Published template updates retain their earlier version snapshots. If the
-normal 20-entry history limit is reached, displaced snapshots are retained in
-adviserPresentationPriorVersions rather than discarded. Current service and
-payment customisations and reusable blocks are preserved.
-
-All existing migration filenames and contents are unchanged. No migration
-reset or rename is required. Keep the already-applied corrected migration
-20261202000100_add_two_stage_intake.sql exactly as supplied.
-
-Your current Squarespace independent-panel embed remains as installed. No
-Squarespace change is needed. Existing incomplete intake forms are untouched.
-
-This package has not been deployed by this session. Tests used synthetic data;
-no live agreement, client record, email or signature was changed.
+This is a complete release ZIP, packaged but not deployed by this session.

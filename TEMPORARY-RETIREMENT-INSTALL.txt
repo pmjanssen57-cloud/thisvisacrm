@@ -1,0 +1,29 @@
+THiS CRM v0.18.27 — Temporary Retirement instructions
+
+Extract THiS-CRM-v0.18.27.zip and upload its full contents to the existing
+thisvisacrm repository, replacing matching files. Keep the supplied folders
+and root configuration together, then allow Netlify to build and deploy.
+No new dependency, environment setting or database migration is required.
+
+After deployment, refresh the CRM. In Instructions Studio, create a client
+or standalone instruction set and select Temporary Retirement Visitor Visa.
+It is also available under Templates & blocks > Master templates for future
+team wording changes. Client drafts are separate copies.
+
+The built-in template includes Introduction & Road Map and Documentation
+Guide, with evidence requests for the principal applicant and included
+partner. Review the people, requirements and actual approval/policy dates
+before issue. Under Case details & plan you can record nominated funds,
+investment/transfer route, maintenance funds, annual income, insurance and
+the adviser-confirmed approval-in-principle deadline, then review the draft.
+Deadline entries are editable facts, not automated date calculations or
+scheduled reminders. This is a reusable template, not automated eligibility.
+
+Existing saved instructions, published team masters, agreements and intake
+records are retained. No migration file is changed or reset. Keep the
+already-applied 20261202000100_add_two_stage_intake.sql exactly as supplied.
+The v0.18.26 agreement adviser/sign-off update is included unchanged.
+Your current Squarespace embed needs no change.
+
+This ZIP has not been deployed by this session. All testing used synthetic
+client details. No production records or emails were changed.

@@ -7,6 +7,7 @@
  const fields=pack=>[
   ...(['smc','aewv'].includes(pack)?[['employer','Employer'],['role','Role / occupation'],['qualification','Qualification'],['institution','Institution']]:[]),
   ...(pack==='student'?[['course','Course'],['provider','Education provider'],['funding','Funding arrangements']]:[]),
+  ...(pack==='temporary-retirement'?[['funds','Nominated investment funds / assets'],['investment','Proposed investment and transfer route'],['maintenance','Additional maintenance funds'],['income','Annual income evidence'],['insurance','Insurance and renewal arrangements'],['deadline','Approval-in-principle deadline (confirm from letter)']]:[]),
   ...(pack==='investor'?[['funds','Nominated funds / assets'],['investment','Investment category / arrangements']]:[]),
   ...(['parent','family','pwv','aewv-family'].includes(pack)?[['supporter',pack==='parent'?'Sponsor':'Supporting partner / principal visa holder']]:[]),
   ...(pack==='visitor'?[['purpose','Purpose of visit'],['host','Host / accommodation']]:[])
@@ -45,6 +46,17 @@
   out.roadmap.next=p('Your first step is to work through the requested documents. Send us what you have and tell us early if a document is likely to take time.','We will review the information, explain any gaps and prepare the application for you to check. Please contact us whenever you have a question or your circumstances change. We look forward to working through the process with you.');
   if(f.qualification){const possessive='{{firstName}}';out.documents.qualifications=p(`Please send us a copy of ${possessive}’s ${esc(f.qualification)}${f.institution?` from ${esc(f.institution)}`:''}, together with the complete academic transcript.`,'Include every page showing the subjects, results and study period. Tell us if the name on the records differs from the name used in the application.');}
   if(f.employer)out.documents.employment=p(`Please send us the employment agreement and job description for ${esc(f.employer)}${f.role?`, for the ${esc(f.role)} role`:''}.`,'We will review these carefully and let you know if anything needs clarification or further supporting evidence.');
+  if(pack==='temporary-retirement'){
+    const base=window.THIS_TEMPORARY_RETIREMENT;
+    out.intro=base.pack.docs.roadmap.intro;
+    out.documentsIntro=base.pack.docs.documents.intro;
+    out.roadmap.strategy=base.standard.sections.find(b=>b.id==='strategy').html;
+    if(assessment)out.roadmap.strategy+=p(esc(assessment).replace(/\n/g,'<br>'));
+    const details=[['Investment funds',f.funds],['Investment and transfer plan',f.investment],['Maintenance funds',f.maintenance],['Annual income',f.income],['Insurance',f.insurance],['Adviser-confirmed deadline',f.deadline]].filter(([,v])=>String(v||'').trim());
+    // These are adviser-entered facts, not an automated eligibility assessment or date calculation.
+    if(details.length)out.roadmap.strategy+=p('<strong>Your recorded arrangements</strong>')+`<ul>${details.map(([label,value])=>`<li><strong>${label}:</strong> ${esc(value)}</li>`).join('')}</ul>`;
+    out.roadmap.next=catalogue.find(b=>b.id==='next')?.html||out.roadmap.next;
+  }
   return out;
  }
  const requests=[

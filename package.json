@@ -1,6 +1,6 @@
 {
   "name": "turner-hopkins-crm-netlify-db",
-  "version": "0.18.26",
+  "version": "0.18.28",
   "private": true,
   "engines": {
     "node": ">=20.19.0 <21"
@@ -14,7 +14,8 @@
     "validate:pwa": "node scripts/validate-pwa.mjs",
     "test:website": "node --test scripts/website-studio.test.mjs",
     "test:intake": "node --test scripts/intake-journey.test.mjs scripts/intake-entry.test.mjs scripts/intake-embed.test.mjs",
-    "test:agreement": "node --test scripts/agreement-adviser.test.mjs"
+    "test:instructions": "node --test scripts/instructions-retirement.test.mjs",
+    "test:agreement": "node --test scripts/agreement-adviser.test.mjs scripts/agreement-removal.test.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "10.7.9",
