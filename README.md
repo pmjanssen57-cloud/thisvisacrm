@@ -1,3 +1,3 @@
-# THiS CRM v0.18.29
+# THiS CRM v0.18.30
 
-Confirmed fix for incomplete agreement draft loading that leaves starter services visible and prevents removal. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.29.txt. Includes Temporary Retirement instructions.
+Find drafts and track agreements with focused status views, search, personal filters and signing details. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.30.txt. Includes the v0.18.29 draft-loading fix and Temporary Retirement instructions.

@@ -1,31 +1,39 @@
-THiS CRM v0.18.29 — Repair incomplete agreement drafts
+THiS CRM v0.18.30 — Agreement register and signing overview
 
-Extract THiS-CRM-v0.18.29.zip and upload the full contents to the existing
+Extract THiS-CRM-v0.18.30.zip and upload the full contents to the existing
 thisvisacrm repository, replacing matching files. Let Netlify build and deploy.
-Use this full release in place of v0.18.28. No new dependency, environment
-variable, SQL migration or Squarespace change is required.
+Refresh the CRM, then open Studio > Agreements.
+No environment change, dependency, database migration or Squarespace edit.
 
-After deployment, close Agreement Studio, refresh the CRM and reopen the
-saved draft. Previously incomplete drafts now restore missing authoring
-fields using the correct agreement category and client details. A message
-asks you to review services and fees before saving. Saved custom wording,
-amounts, client details and deliberately empty lists are retained.
-Only fields that were missing are filled. Review any restored defaults.
+The register starts on Drafts, including Ready agreements. Use the tabs for
+Awaiting acceptance, Completed, Closed or All agreements. Existing Active
+view preferences open on Drafts. These views group records by their recorded
+status; they do not move or modify agreements.
 
-Under Client & matter, Scope of services > Remove removes the service and
-leaves its payment for review. Under Fees > Remove, choose Remove service and
-payment to remove both, or Remove payment only when combining payments.
-Services shared by another payment are retained. Save to CRM after review.
+Use search to find a name, email, title, matter reference, adviser or pathway.
+Choose an adviser, sort the list, or open Filters for status/source/activity
+year. Clear filters is always offered when filters narrow the list. Search
+all agreements keeps the search text and includes historical records.
 
-The source of the problem was an empty new draft being stored as a nonempty
-status-only object. Studio interpreted it as complete, then failed before
-refreshing the starter rows. New records now retain an empty shell until the
-first real Studio save. Existing incomplete Draft/Ready records are repaired
-in memory on opening and persisted only when you choose Save to CRM.
-Historical issued/accepted records are not reconstructed or overwritten.
-Failed loads cannot save or issue the displayed starter document.
+Use Continue draft to resume work. Use Details to check dates, signing
+progress and the latest individual signing records without entering Studio.
+Awaiting acceptance opens with the oldest sent date first. Missing dates
+remain missing; waiting time is not a deadline or an automatic reminder.
+Refresh status requests the latest agreement list.
 
-This release includes the Temporary Retirement instructions and prior adviser
-team/sign-off work. Existing intake records, incomplete forms and all SQL
-migration names/contents remain unchanged. Do not reset migrations.
-Packaged only: this session has not deployed or edited production records.
+Inside Details, Record outcome / change status uses the existing audited
+status process. Delete draft is offered only for never-issued Draft/Ready
+records without signature or manual history, and requires confirmation.
+Issued and completed records are retained. No bulk deletion is introduced.
+
+Filters > Save view opens an in-page name field. Saved agreement views include
+the status view, search, adviser, source, status, year and sort. Load view can
+reapply it after other filters change. Personal views use the existing adviser
+preferences; the login must be mapped to an adviser as before.
+
+Custom agreement titles remain visible and are retained when closing/saving
+Studio. Existing draft content, fees, signature records and signing links are
+preserved. This full release includes v0.18.29 draft recovery, v0.18.28 removal
+controls, the adviser-team/sign-off work and Temporary Retirement instructions.
+All migration names/contents, server code and intake embeds are unchanged.
+Do not reset migrations. This package has not been deployed by this session.

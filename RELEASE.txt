@@ -1,1 +1,1 @@
-THiS CRM v0.18.29 — Repair incomplete agreement loading and prevent status-only draft storage. Packaged, not deployed.
+THiS CRM v0.18.30 — Agreement register, saved views and signing details. Full release; packaged, not deployed.

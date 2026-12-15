@@ -1,3 +1,5 @@
+import { AgreementRegister, AgreementSavedViews, displayDate as agreementDisplayDate } from './src/ui/AgreementRegister.jsx';
+import { agreementRows as buildAgreementRows, filterAgreementRows, normaliseAgreementView, signingProgress as agreementSigningProgress, canContinueAgreement, canDeleteAgreementDraft, agreementAgeLabel, mergeAgreementSnapshot } from './src/agreement-register.mjs';
 import StudioTemplateManager from './src/ui/StudioTemplateManager.jsx';
 import WebsiteStudio from './src/ui/WebsiteStudio.jsx';
 import AssessmentEntry, { AssessmentEntryTags } from './src/AssessmentEntry.jsx';
@@ -15286,6 +15288,17 @@ function AgreementsWorkspace({
   const [scope, setScope] = useWorkspaceState('AgreementsWorkspace:scope','all');
   const [filingView, setFilingView] = useWorkspaceState('AgreementsWorkspace:filingView','active');
   const [filingYear, setFilingYear] = useWorkspaceState('AgreementsWorkspace:filingYear','all');
+  const registerView = normaliseAgreementView(filingView);
+  const [adviserFilter,setAdviserFilter] = useWorkspaceState('AgreementsWorkspace:adviser','all');
+  const [statusFilter,setStatusFilter] = useWorkspaceState('AgreementsWorkspace:status','all');
+  const [registerSort,setRegisterSort] = useWorkspaceState('AgreementsWorkspace:sort','activity');
+  const [filtersOpen,setFiltersOpen] = useState(false);
+  const [refreshing,setRefreshing] = useState(false);
+  const [syncError,setSyncError] = useState('');
+  const [syncedAt,setSyncedAt] = useState('');
+  const [agreementDetails,setAgreementDetails] = useState(null);
+  const detailRequestRef = useRef(0);
+
   const [createOpen, setCreateOpen] = useState(false);
   const [statusItem, setStatusItem] = useState(null);
   const [statusDraft, setStatusDraft] = useState({status:'', note:'', signerName:'', signedDate:''});
@@ -15302,24 +15315,18 @@ function AgreementsWorkspace({
   const agreementPreferences = normaliseAdviserPreferences(preferences);
   const agreementColumns = agreementPreferences.listColumns.agreements;
   const agreementSavedViews = agreementPreferences.savedViews.agreements || [];
-  const agreementOpenColumnParts = ['minmax(250px,2.15fr)', 'minmax(160px,1.2fr)'];
-  if (agreementColumns.source !== false) agreementOpenColumnParts.push('minmax(115px,.82fr)');
-  if (agreementColumns.status !== false) agreementOpenColumnParts.push('minmax(105px,.72fr)');
-  if (agreementColumns.adviser !== false) agreementOpenColumnParts.push('minmax(130px,.9fr)');
-  if (agreementColumns.updated !== false) agreementOpenColumnParts.push('145px');
-  const agreementOpenColumns = agreementOpenColumnParts.join(' ');
-  const agreementRowColumns = `${agreementOpenColumns} 92px`;
 
   useEffect(() => { editorAgreementRef.current = editorAgreement; }, [editorAgreement]);
 
   useEffect(() => () => {
     studioSessionRef.current = { ...studioSessionRef.current, active: false, closing: true };
+    detailRequestRef.current++;
     editorAgreementRef.current = null;
     studioInitRef.current = { id: '', win: null };
   }, []);
 
   useEffect(() => {
-    refreshAgreementData?.();
+    refreshRegister();
     // Refresh once each time the Agreement workspace is opened so newly signed agreements
     // are reflected in the list before an adviser opens an individual record.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -15396,16 +15403,7 @@ function AgreementsWorkspace({
         if (!current || !message.snapshot) return;
         if (current.id && deletedAgreementIdsRef.current.has(current.id)) return;
         const sessionId = studioSessionRef.current.id;
-        const next = {
-          ...current,
-          title: message.snapshot.title || current.title,
-          appType: message.snapshot.appType || current.appType,
-          status: message.snapshot.status || current.status,
-          recipientEmail: message.snapshot.recipientEmail || current.recipientEmail,
-          adviserId: message.snapshot.adviserId || current.adviserId || '',
-          studioState: message.snapshot.studioState || current.studioState || {},
-          templateVersion: message.snapshot.templateVersion || current.templateVersion || {},
-        };
+        const next = mergeAgreementSnapshot(current,message.snapshot);
         setStudioMessage('Saving agreement...');
         Promise.resolve(saveAgreementSet?.(next)).then((body) => {
           const sessionStillOpen = studioSessionRef.current.id === sessionId && studioSessionRef.current.active && !studioSessionRef.current.closing;
@@ -15514,28 +15512,32 @@ function AgreementsWorkspace({
     });
   }, [eligibleIntakes, intakeQuery]);
 
-  const agreementArchiveYears = useMemo(() => [...new Set(agreementSets.filter(item => studioDocumentComplete('agreement', item)).map(item => studioDocumentYear('agreement', item)))].sort((a,b)=>b.localeCompare(a)), [agreementSets]);
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return agreementSets.filter((item) => {
-      const client = clients.find((entry) => entry.id === item.clientId);
-      const intake = intakeEnquiries.find((entry) => entry.id === item.intakeId);
-      const clientName = client
-        ? [client.firstName, client.lastName].filter(Boolean).join(' ')
-        : intake
-          ? agreementIntakeName(intake)
-          : item.standaloneLabel;
-      const matchesScope = scope === 'all'
-        || (scope === 'client' ? Boolean(item.clientId) : false)
-        || (scope === 'intake' ? Boolean(item.intakeId) && !item.clientId : false)
-        || (scope === 'standalone' ? !item.clientId && !item.intakeId : false);
-      const matchesText = !needle || [item.title, clientName, agreementTypeLabel(item.appType), item.status, item.recipientEmail].some((value) => String(value || '').toLowerCase().includes(needle));
-      const completed = studioDocumentComplete('agreement', item);
-      const matchesFiling = filingView === 'all' || (filingView === 'completed' ? completed : !completed);
-      const matchesYear = filingView !== 'completed' || filingYear === 'all' || studioDocumentYear('agreement',item) === filingYear;
-      return matchesScope && matchesText && matchesFiling && matchesYear;
-    }).sort((a,b)=>studioDocumentOrder('agreement',a,b));
-  }, [agreementSets, clients, intakeEnquiries, query, scope, filingView, filingYear]);
+  const registerRows=useMemo(()=>buildAgreementRows(agreementSets,{clients,intakes:intakeEnquiries,advisers,typeLabel:agreementTypeLabel,intakeName:agreementIntakeName}),[agreementSets,clients,intakeEnquiries,advisers]);
+  const filtered=useMemo(()=>filterAgreementRows(registerRows,{query,view:registerView,source:scope,adviser:adviserFilter,status:statusFilter,year:filingYear,sort:registerSort}),[registerRows,query,registerView,scope,adviserFilter,statusFilter,filingYear,registerSort]);
+  function selectRegisterView(value){setFilingView(value);setStatusFilter('all');setFilingYear('all');setRegisterSort(value==='waiting'?'waiting':'activity');}
+  function clearRegisterFilters(){setQuery('');setScope('all');setAdviserFilter('all');setStatusFilter('all');setFilingYear('all');}
+  async function refreshRegister(){
+    if(!refreshAgreementData)return;
+    setRefreshing(true);setSyncError('');
+    try{const result=await refreshAgreementData();if(!result)throw new Error('Status refresh did not complete. Try again.');setSyncedAt(new Date().toISOString());}
+    catch(error){setSyncError(error?.message||'Could not refresh agreement statuses. Your current list is still available.');}
+    finally{setRefreshing(false);}
+  }
+  function closeAgreementDetails(){detailRequestRef.current++;setAgreementDetails(null);}
+  async function openAgreementDetails(item,event){
+    event?.preventDefault?.();event?.stopPropagation?.();
+    const request=++detailRequestRef.current;
+    setAgreementDetails({item,loading:Boolean(getAgreementSet),error:''});
+    if(!getAgreementSet)return;
+    try{
+      const body=await getAgreementSet(item.id);
+      if(request!==detailRequestRef.current)return;
+      if(!body?.agreementSet)throw new Error('Agreement details were not returned.');
+      const latest=normaliseAgreementSet(body.agreementSet);
+      setAgreementDetails({item:latest,loading:false,error:''});
+      if(latest.status!==item.status)refreshRegister();
+    }catch(error){if(request===detailRequestRef.current)setAgreementDetails({item,loading:false,error:error?.message||'Could not refresh this agreement. Showing the current list details.'});}
+  }
 
   function createDraftFromIntake(intake) {
     if (!intake) return { clientId: '', intakeId: '', adviserId: '', standaloneLabel: '', recipientEmail: '', appType: 'other', title: '' };
@@ -15638,7 +15640,7 @@ function AgreementsWorkspace({
     studioLaunchGuardRef.current = Date.now() + 1200;
     setStatusItem(item);
     setStatusError('');
-    setStatusDraft({ status: ['Completed externally','Cancelled','Superseded'].includes(item.status) ? item.status : 'Partially signed', note: item.manualStatus?.note || '', signerName: item.manualStatus?.signerName || '', signedDate: item.manualStatus?.signedDate || '' });
+    setStatusDraft({ status: ['Draft','Ready','Partially signed','Completed externally','Cancelled','Superseded'].includes(item.status) ? item.status : '', note: item.manualStatus?.note || '', signerName: item.manualStatus?.signerName || '', signedDate: item.manualStatus?.signedDate || '' });
   }
   async function applyManualStatus() {
     if (!statusItem || statusSaving) return;
@@ -15749,7 +15751,7 @@ function AgreementsWorkspace({
           <div>
             <span className="eyebrow">Studio / Client engagement</span>
             <h1>Agreements</h1>
-            <p>Create, issue and monitor client engagement agreements with tailored scope, fees and secure electronic acceptance.</p>
+            <p>Find a draft, check signing progress and keep completed agreements together.</p>
           </div>
         </div>
         <details className="calm-create-menu"><summary className="btn dark"><Plus size={16}/>New agreement<ChevronDown size={14}/></summary><div className="calm-create-options">
@@ -15759,77 +15761,37 @@ function AgreementsWorkspace({
         </div></details>
       </div>
 
-      <section className="instructions-overview-strip">
-        <div><span>Total agreements</span><strong>{agreementSets.length}</strong></div>
-        <div><span>Awaiting acceptance</span><strong>{agreementSets.filter((item) => ['Sent', 'Viewed', 'Partially signed'].includes(item.status)).length}</strong></div>
-        <div><span>Accepted</span><strong>{agreementSets.filter((item) => item.status === 'Accepted').length}</strong></div>
-        <div><span>Template versions</span><strong>{templateVersions.length}</strong></div>
-      </section>
+      <AgreementRegister rows={filtered} allRows={registerRows} view={registerView} onView={selectRegisterView}
+        query={query} onQuery={setQuery} source={scope} onSource={setScope} adviser={adviserFilter} onAdviser={setAdviserFilter}
+        status={statusFilter} onStatus={setStatusFilter} year={filingYear} onYear={setFilingYear} sort={registerSort} onSort={setRegisterSort}
+        filtersOpen={filtersOpen} onFiltersOpen={setFiltersOpen} onClear={clearRegisterFilters} columns={agreementColumns}
+        onOpen={openAgreement} onDetails={openAgreementDetails} refreshing={refreshing} onRefresh={refreshRegister} syncError={syncError} syncedAt={syncedAt}
+        savedViews={<AgreementSavedViews views={agreementSavedViews}
+          onApply={view=>{setQuery(view.query||'');setScope(view.scope||'all');setFilingView(normaliseAgreementView(view.filingView||'all'));setFilingYear(view.filingYear||'all');setAdviserFilter(view.adviserFilter||'all');setStatusFilter(view.statusFilter||'all');setRegisterSort(view.registerSort||'activity');}}
+          onSave={view=>upsertSavedView?.('agreements',{...view,query,scope,filingView:registerView,filingYear,adviserFilter,statusFilter,registerSort})}
+          onDelete={viewId=>deleteSavedView?.('agreements',viewId)}/>}/>
 
-      <div className="studio-filing-controls" aria-label="Document filing views">
-        <div className="segmented-filter studio-filing-tabs">
-          {[['active','Active'],['completed','Completed / filed'],['all','All records']].map(([value,label]) => <button key={value} type="button" aria-pressed={filingView === value} className={filingView === value ? 'active' : ''} onClick={() => setFilingView(value)}>{label}{value === 'active' ? ` (${agreementSets.filter(item => !studioDocumentComplete('agreement',item)).length})` : value === 'completed' ? ` (${agreementSets.filter(item => studioDocumentComplete('agreement',item)).length})` : ''}</button>)}
-        </div>
-        {filingView === 'completed' && <label className="studio-filing-year">Year <select aria-label="Filter filed documents by year" value={filingYear} onChange={event => setFilingYear(event.target.value)}><option value="all">All years</option>{agreementArchiveYears.map(year => <option key={year} value={year}>{year}</option>)}</select></label>}
-        <span className="studio-filing-caption">{filingView === 'active' ? 'Current work only. Completed records are filed automatically.' : filingView === 'completed' ? 'Completed records, grouped by month. No records are deleted.' : 'All active and historical records.'}</span>
-      </div>
-      <div className="instructions-list-toolbar">
-        <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search agreements" /></div>
-        <div className="segmented-filter">
-          {[['all','All'],['client','Client-linked'],['intake','Intake-linked'],['standalone','Standalone']].map(([value,label]) => <button key={value} type="button" className={scope === value ? 'active' : ''} onClick={() => setScope(value)}>{label}</button>)}
-        </div>
-        <SavedViewControls workspace="agreements" views={agreementSavedViews} onApply={(view) => { setQuery(view.query || ''); setScope(view.scope || 'all'); }} onSave={(view) => upsertSavedView?.('agreements', { ...view, query, scope })} onDelete={(viewId) => deleteSavedView?.('agreements', viewId)} />
-      </div>
-
-      <div className="studio-record-list agreement-record-list" style={{ '--studio-row-columns': agreementRowColumns, '--studio-open-columns': agreementOpenColumns }}>
-        <div className="studio-record-head" aria-hidden="true">
-          <span>Recipient / organisation</span>
-          <span>Agreement type</span>
-          {agreementColumns.source !== false && <span>Source</span>}
-          {agreementColumns.status !== false && <span>Status</span>}
-          {agreementColumns.adviser !== false && <span>Adviser</span>}
-          {agreementColumns.updated !== false && <span>Updated</span>}
-          <span>Actions</span>
-        </div>
-        {filtered.map((item, index) => {
-          const client = clients.find((entry) => entry.id === item.clientId);
-          const intake = intakeEnquiries.find((entry) => entry.id === item.intakeId);
-          const subject = client
-            ? [client.firstName, client.lastName].filter(Boolean).join(' ')
-            : intake
-              ? agreementIntakeName(intake)
-              : item.standaloneLabel || item.recipientEmail || 'Standalone';
-          const adviserId = item.adviserId || client?.primaryAdviserId || intake?.assignedAdviserId || '';
-          const adviserName = advisers.find((entry) => entry.id === adviserId)?.name || '—';
-          const sourceLabel = item.clientId ? 'Client-linked' : item.intakeId ? 'Intake-linked' : 'Standalone';
-          const sourceTone = item.clientId ? 'client' : item.intakeId ? 'intake' : 'standalone';
-          const updated = formatStudioUpdatedDate(item.updatedAt);
-          const secondary = item.recipientEmail || item.title;
-          const month = studioDocumentMonth('agreement', item);
-          const showMonth = filingView === 'completed' && (index === 0 || studioDocumentMonth('agreement', filtered[index - 1]) !== month);
-          return (
-            <React.Fragment key={item.id}>
-            {showMonth && <div className="studio-file-month-heading"><Archive size={15}/>{month}</div>}
-            <article className="studio-record-row">
-              <button className="studio-record-open studio-record-trigger" type="button" onClick={(event) => openAgreement(item, event)}>
-                <span className="studio-record-primary" data-label="Recipient / organisation"><span className="studio-record-icon agreement"><FileCheck2 size={18} /></span><span><strong>{subject}</strong>{secondary && <small>{secondary}</small>}</span></span>
-                <span className="studio-record-cell" data-label="Agreement type">{agreementTypeLabel(item.appType)}</span>
-                {agreementColumns.source !== false && <span className="studio-record-cell" data-label="Source"><span className={`studio-source-pill ${sourceTone}`}>{sourceLabel}</span></span>}
-                {agreementColumns.status !== false && <span className="studio-record-cell" data-label="Status"><span className={`instruction-status ${String(item.status || 'Draft').toLowerCase().replaceAll(' ', '-')}`}>{item.status || 'Draft'}</span></span>}
-                {agreementColumns.adviser !== false && <span className="studio-record-cell studio-record-adviser" data-label="Adviser">{adviserName}</span>}
-                {agreementColumns.updated !== false && <span className="studio-record-cell studio-record-updated" data-label="Updated" title={updated.full}><strong>{updated.date}</strong>{updated.time && <small>{updated.time}</small>}</span>}
-              </button>
-              <div className="studio-record-actions">
-                {item.status !== 'Accepted' && <button className="icon-btn" type="button" onClick={(event) => openStatusEditor(item, event)} aria-label="Change agreement status" title="Change status"><FileCheck2 size={15}/></button>}
-                <button className="icon-btn studio-record-trigger" type="button" onClick={(event) => openAgreement(item, event)} aria-label={`Open ${item.title}`} title="Open"><ChevronRight size={16} /></button>
-                <button className="icon-btn danger" type="button" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }} onPointerUp={(event) => event.stopPropagation()} onClick={(event) => handleDeleteAgreement(item, event)} aria-label="Delete agreement" disabled={studioDocumentComplete('agreement',item) || Boolean(item.manualStatus)} title={studioDocumentComplete('agreement',item) || item.manualStatus ? 'Agreements with a filing history cannot be deleted' : 'Delete agreement'}><Trash2 size={15} /></button>
-              </div>
-            </article>
-            </React.Fragment>
-          );
-        })}
-        {!filtered.length && <div className="empty-state compact-empty studio-record-empty"><FileCheck2 size={32} /><h2>No agreements found</h2><p>Create an agreement from a client, an intake form, or as a standalone matter.</p></div>}
-      </div>
+      {agreementDetails&&(()=>{
+        const item=agreementDetails.item;
+        const row=buildAgreementRows([item],{clients,intakes:intakeEnquiries,advisers,typeLabel:agreementTypeLabel,intakeName:agreementIntakeName})[0];
+        const progress=agreementSigningProgress(item);
+        return <SidePanel title={row.subject} subtitle="Agreement details" onClose={closeAgreementDetails}>
+          <div className="ar-detail-summary"><strong>{item.status||'Draft'}</strong><p>{row.type}</p>{agreementAgeLabel(item)&&<p>{agreementAgeLabel(item)}</p>}{progress&&<p>{progress.text}</p>}</div>
+          {agreementDetails.loading&&<p role="status">Refreshing signing details…</p>}
+          {agreementDetails.error&&<p role="alert" className="ar-sync-error">{agreementDetails.error}</p>}
+          <dl className="ar-detail-facts">
+            <div><dt>Agreement title</dt><dd>{item.title}</dd></div><div><dt>Adviser</dt><dd>{row.adviserName}</dd></div>
+            <div><dt>Recipient email</dt><dd>{row.email||'Not recorded'}</dd></div><div><dt>Source</dt><dd>{row.sourceLabel}</dd></div>
+            <div><dt>Created</dt><dd>{agreementDisplayDate(item.createdAt,true)}</dd></div><div><dt>Last updated</dt><dd>{agreementDisplayDate(item.updatedAt,true)}</dd></div>
+            <div><dt>Issued</dt><dd>{agreementDisplayDate(item.issuedAt||item.studioState?.sentAt,true)}</dd></div><div><dt>Accepted</dt><dd>{agreementDisplayDate(item.acceptedAt,true)}</dd></div>
+          </dl>
+          <h3>Signing progress</h3>
+          {!item.signatories?.length?<p className="muted">{canContinueAgreement(item)?'Signing begins after the agreement is issued.':'No individual signing records are available here. The recorded agreement status is shown above.'}</p>:item.signatories.map(person=><div className="ar-signatory" key={person.id||`${person.email}-${person.name}`}><div><strong>{person.name||person.email||'Signatory'}</strong><small>{person.role||'Client'}{person.required===false?' · optional':''}</small>{person.acceptedAt?<small>Accepted {agreementDisplayDate(person.acceptedAt,true)}</small>:person.viewedAt?<small>Viewed {agreementDisplayDate(person.viewedAt,true)}</small>:null}</div><span>{person.status||'Not recorded'}</span></div>)}
+          {item.manualStatus?.note&&<div className="notice-card"><strong>Recorded outcome</strong><p>{item.manualStatus.note}</p>{item.manualStatus.signedDate&&<small>Signing date: {agreementDisplayDate(item.manualStatus.signedDate)}</small>}</div>}
+          <div className="ar-detail-actions"><button type="button" className="btn dark studio-record-trigger" onClick={event=>{closeAgreementDetails();openAgreement(item,event);}}>{canContinueAgreement(item)?'Continue draft':'Open agreement'}</button>{item.status!=='Accepted'&&<button type="button" className="btn ghost" onClick={event=>{closeAgreementDetails();openStatusEditor(item,event);}}>Record outcome / change status</button>}</div>
+          {canDeleteAgreementDraft(item)&&<div className="ar-delete"><button type="button" className="btn ghost danger" onClick={async event=>{await handleDeleteAgreement(item,event);if(deletedAgreementIdsRef.current.has(item.id))closeAgreementDetails();}}>Delete draft</button><p>Deletion requires confirmation. Issued and completed agreements are retained.</p></div>}
+        </SidePanel>;
+      })()}
 
       {statusItem && <SidePanel title="Change agreement status" subtitle={statusItem.title} onClose={() => { if(!statusSaving) setStatusItem(null); }} busy={statusSaving}>
         <div className="instruction-create-body">
@@ -15841,7 +15803,7 @@ function AgreementsWorkspace({
           {statusError && <p role="alert" className="error-text">{statusError}</p>}
           <p className="muted">The change and the staff member making it are recorded in an audit history. Keep any paper-signed PDF with the client documents.</p>
         </div>
-        <div className="modal-actions"><button type="button" className="btn ghost" onClick={()=>setStatusItem(null)} disabled={statusSaving}>Cancel</button><button type="button" className="btn dark" onClick={applyManualStatus} disabled={statusSaving || (['Partially signed','Completed externally','Cancelled','Superseded'].includes(statusDraft.status) && !statusDraft.note.trim())}>{statusSaving?'Saving...':'Save status'}</button></div>
+        <div className="modal-actions"><button type="button" className="btn ghost" onClick={()=>setStatusItem(null)} disabled={statusSaving}>Cancel</button><button type="button" className="btn dark" onClick={applyManualStatus} disabled={statusSaving || !statusDraft.status || (['Partially signed','Completed externally','Cancelled','Superseded'].includes(statusDraft.status) && !statusDraft.note.trim())}>{statusSaving?'Saving...':'Save status'}</button></div>
       </SidePanel>}
 
       {createOpen && <SidePanel title="New agreement" subtitle={createMode==='client'?'From a client record':createMode==='intake'?'From an intake form':'Standalone document'} onClose={()=>setCreateOpen(false)} busy={saving}>

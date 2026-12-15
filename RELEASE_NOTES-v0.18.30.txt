@@ -1,0 +1,32 @@
+THiS CRM v0.18.30 — Easier draft finding and agreement tracking
+
+Focus: finding saved drafts and checking signing progress. Replaces the mixed
+active/history list and repeated counters with a focused agreement register.
+
+- Drafts includes Draft and Ready. Awaiting acceptance includes Sent, Viewed
+  and Partially signed. Completed includes Accepted and Completed externally.
+  Closed includes Declined, Cancelled, Superseded and Archived. All retains
+  access to unrecognised historical statuses as well.
+- Search names, email, custom titles, matter references, adviser and category.
+  Adviser/source/status/activity-year filters compose with each view. Choose
+  recent activity, oldest creation, client name or oldest sent order. Completed
+  activity uses acceptance or recorded completion where available.
+- Rows show status, known signing counts, adviser and activity date. Waiting
+  ages use New Zealand calendar days and real issue dates. Missing evidence
+  produces no invented signature count or send date. Manual completion stays
+  distinct from the electronic signing record.
+- Quick Details fetches current signing details without opening Studio. Late
+  responses cannot replace a later selected record. Continue draft opens the
+  existing editor; returning keeps list filters. Status outcomes and draft
+  deletion are placed in Details, away from repeated row icons.
+- Personal saved views include all filters and sorting. Naming happens in the
+  page rather than a browser prompt. The current eligible status is retained
+  in the outcome form; otherwise a deliberate status selection is required.
+- Chosen register titles are kept when Studio supplies a generic save title.
+  This helps distinguish multiple agreements for the same client.
+
+No new data tables, status values, permissions, dependencies or server changes.
+No automatic archiving, deletion, reminders, emails or signature changes.
+All existing agreement authoring/issue functionality and v0.18.29 incomplete
+state recovery remain in the full package. No production record was accessed
+or changed during this local, synthetic-data review. Packaged, not deployed.
