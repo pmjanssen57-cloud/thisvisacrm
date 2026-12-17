@@ -265,7 +265,13 @@ function editorialCover84(){
  return `<article class="a4 cover cover84${compact?' cover84-compact':''}"><header class="cover84-header"><img class="cover84-logo" src="${agreementCoverLogo84}" alt="THiS Turner Hopkins Immigration Specialists" width="220" height="97"><p class="cover84-kicker">Engagement<br>agreement</p></header><div class="cover84-heading"><p class="cover84-eyebrow"><span aria-hidden="true"></span>Your next chapter</p><h1 class="editable${size}" data-edit="coverHeading">${title}</h1><div class="cover84-category editable" data-edit="coverSubtitle">${esc(category)}</div></div><div class="cover84-metadata"><div><p class="cover84-label">Prepared for</p><p class="cover84-client${fullClient().length>70?' cover84-client-long':''}">${esc(fullClient())}</p></div><div><p class="cover84-label">Prepared on</p><p class="cover84-date">${esc(formatDate(state.client.preparedDate))}</p></div></div><div class="cover84-photo cover85-city"><img src="/agreement-cover-city.jpg" alt="Auckland skyline at sunset"></div><footer class="cover84-footer"><p>Practical advice.<br>No guesswork.</p><p>turnerhopkinsimmigration.co.nz</p></footer></article>`;
 }
 function preserveLegacyCover84(value){return value.coverDesign84!=='calm-editorial'&&(isLockedIssuedStatus(value.status)||['Declined','Superseded','Cancelled','Archived'].includes(value.status)||Boolean(value.sentAt||value.acceptedAt));}
-function cover(){return preserveLegacyCover84(state)?legacyCover84():editorialCover84();}
+function cover(){
+ if(preserveLegacyCover84(state))return legacyCover84();
+ // Remember the design actually displayed, as well as the saved snapshot's
+ // design. Issuing changes this same state to Sent before the next render.
+ state.coverDesign84='calm-editorial';
+ return editorialCover84();
+}
 
 function formatDate(v){if(!v)return'';const d=new Date(v+'T00:00:00');return d.toLocaleDateString('en-NZ',{day:'numeric',month:'long',year:'numeric'})}
 function adviserSignoffMarkup(){return `<div class="agreement-signoff adviser-signoff"><p>Yours sincerely</p><p class="adviser-signoff-name">${esc(state.client?.adviserName||'Your assigned adviser')}</p><p class="adviser-signoff-details">Licensed Immigration Adviser${state.client?.adviserLicence?` · IAA licence ${esc(state.client.adviserLicence)}`:''}<br>Turner Hopkins Immigration Specialists</p><img src="/turner-hopkins-logo.png" alt="Turner Hopkins Immigration Specialists"></div>`;}

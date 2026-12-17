@@ -1,0 +1,16 @@
+THiS CRM v0.18.31 - Agreement cover consistency
+
+Problem: new and earlier unissued drafts displayed the editorial cover, but
+coverDesign84 was set only on a cloned save/issue snapshot. The open editor
+still had no cover marker. Its issue-confirmation handler changed the status
+to Sent and re-rendered. The historical-cover guard then chose the old cover,
+so an immediate print/PDF from the same editor could show the wrong design.
+
+The renderer now records calm-editorial in the live state whenever it selects
+that design. The choice survives issue, print and acceptance transitions.
+All cover wording, custom scope and fees remain as prepared. The existing
+legacy-cover guard still preserves original issued/historical documents.
+No server, database or master-template data update is required.
+
+The Agreement Studio iframe and both author/client script URLs are refreshed
+to v0.18.31 and the service-worker cache is bumped. Full release, not deployed.

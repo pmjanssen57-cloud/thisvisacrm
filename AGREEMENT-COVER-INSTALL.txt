@@ -1,0 +1,23 @@
+THiS CRM v0.18.31 - Keep the updated agreement cover after issue
+
+Extract THiS-CRM-v0.18.31.zip and upload its full contents to the existing
+thisvisacrm repository, replacing matching files. Let Netlify build and deploy.
+Refresh the CRM, close any already open Agreement Studio window, and reopen
+the agreement before printing / saving a fresh PDF. Existing PDF files do
+not update themselves.
+
+No environment change, new dependency, migration or Squarespace edit.
+Do not reset migrations. This is the full CRM release including v0.18.30
+agreement views, search, saved filters and signing details, plus the earlier
+draft recovery/removal fixes and Temporary Retirement instructions.
+
+New and never-issued draft agreements use the updated cover across every
+application category. The editor now remembers which design it displayed,
+so confirming issue cannot switch it back to the original design. The sent
+snapshot already recorded that choice; the editor now agrees with it.
+
+For a recently issued agreement affected by the editor switching back,
+reopening loads its saved cover choice. Regenerate its PDF from that view.
+Truly historical issued agreements saved with the original cover retain it.
+This update does not alter issued copies, signature records, fees or terms.
+No live record was accessed or changed in this session. Packaged, not deployed.

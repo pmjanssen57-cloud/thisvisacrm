@@ -1,3 +1,3 @@
-# THiS CRM v0.18.30
+# THiS CRM v0.18.31
 
-Find drafts and track agreements with focused status views, search, personal filters and signing details. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.30.txt. Includes the v0.18.29 draft-loading fix and Temporary Retirement instructions.
+Keeps the updated cover consistent between the draft, immediate post-issue editor and saved copy. Includes v0.18.30 agreement management and prior fixes. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.31.txt.

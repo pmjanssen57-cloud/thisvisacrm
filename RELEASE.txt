@@ -1,1 +1,1 @@
-THiS CRM v0.18.30 — Agreement register, saved views and signing details. Full release; packaged, not deployed.
+THiS CRM v0.18.31 - Keep the displayed updated agreement cover after issuing. Full release; packaged, not deployed.

@@ -1,24 +1,19 @@
-THiS CRM v0.18.30 — Validation
+THiS CRM v0.18.31 - Validation
 
-PASS 123 automated checks: 14 register, 12 draft-state, 8 removal, 15 adviser
-presentation, 9 instructions, 34 intake and 31 Website Studio checks.
+PASS regression reproduced before the fix: 5 of 7 focused checks failed,
+including the real CRM issue-confirmation branch selecting the legacy cover.
+PASS after fix: all 7 focused checks, including Draft and Ready across all 12
+application categories, live editor/snapshot/reopen agreement, preservation
+of custom wording/fees/empty lists, old issued covers, already-modern issued
+covers, and standalone send/acceptance transitions.
+PASS 130 total automated checks including all 123 v0.18.30 regression checks.
 PASS Node 20.19 production build and PWA validation.
-PASS register helper tests: all status groups, composed filters, search terms,
-converted intake association, real-date waiting sort with unknown dates last,
-New Zealand year/day boundaries, signing counts and manual evidence labels,
-historical discovery, draft deletion eligibility, stable ordering and custom
-register title retention during a Studio save.
-PASS browser with the actual AgreementsWorkspace component and synthetic data:
-views and counts; oldest-sent order; adviser filtering; empty results and search
-across all history; signing details; accepted-record protection; saved view
-creation and reloading its view/adviser filters; existing draft open/close;
-custom title retained; Ready status retained in the outcome form; and mobile
-390px layout with no horizontal page overflow. Temporary viewport restored.
-The old browser-prompt save-view problem was corrected before final checks.
-PASS source and archive byte verification. All server code, migrations, prior
-public agreement/intake assets except the service-worker cache key, lockfile,
-Netlify/security settings, and Squarespace embeds are unchanged.
-
-No live record, signature, email or database migration was changed. No live
-deployment or exported PDF was performed. Browser API replies were synthetic;
-production signing freshness depends on the existing authenticated CRM API.
+PASS browser with synthetic data: new SMC and earlier draft retain the modern
+cover after issue confirmation; original sent copy retains legacy layout;
+modern sent copy and client-facing review display the updated layout. Cover
+viewed visually. No live issue, email, signature or acceptance performed.
+A shared Studio observer console error was recorded in the test tab; the
+cover and client review rendered. No exported PDF file was inspected.
+PASS archive byte verification, public/dist consistency and migration/server
+byte comparison to v0.18.30. New cache and author/client script URLs checked.
+No production records were accessed or changed. Not deployed.

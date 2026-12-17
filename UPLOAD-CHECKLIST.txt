@@ -1,39 +1,23 @@
-THiS CRM v0.18.30 — Agreement register and signing overview
+THiS CRM v0.18.31 - Keep the updated agreement cover after issue
 
-Extract THiS-CRM-v0.18.30.zip and upload the full contents to the existing
+Extract THiS-CRM-v0.18.31.zip and upload its full contents to the existing
 thisvisacrm repository, replacing matching files. Let Netlify build and deploy.
-Refresh the CRM, then open Studio > Agreements.
-No environment change, dependency, database migration or Squarespace edit.
+Refresh the CRM, close any already open Agreement Studio window, and reopen
+the agreement before printing / saving a fresh PDF. Existing PDF files do
+not update themselves.
 
-The register starts on Drafts, including Ready agreements. Use the tabs for
-Awaiting acceptance, Completed, Closed or All agreements. Existing Active
-view preferences open on Drafts. These views group records by their recorded
-status; they do not move or modify agreements.
+No environment change, new dependency, migration or Squarespace edit.
+Do not reset migrations. This is the full CRM release including v0.18.30
+agreement views, search, saved filters and signing details, plus the earlier
+draft recovery/removal fixes and Temporary Retirement instructions.
 
-Use search to find a name, email, title, matter reference, adviser or pathway.
-Choose an adviser, sort the list, or open Filters for status/source/activity
-year. Clear filters is always offered when filters narrow the list. Search
-all agreements keeps the search text and includes historical records.
+New and never-issued draft agreements use the updated cover across every
+application category. The editor now remembers which design it displayed,
+so confirming issue cannot switch it back to the original design. The sent
+snapshot already recorded that choice; the editor now agrees with it.
 
-Use Continue draft to resume work. Use Details to check dates, signing
-progress and the latest individual signing records without entering Studio.
-Awaiting acceptance opens with the oldest sent date first. Missing dates
-remain missing; waiting time is not a deadline or an automatic reminder.
-Refresh status requests the latest agreement list.
-
-Inside Details, Record outcome / change status uses the existing audited
-status process. Delete draft is offered only for never-issued Draft/Ready
-records without signature or manual history, and requires confirmation.
-Issued and completed records are retained. No bulk deletion is introduced.
-
-Filters > Save view opens an in-page name field. Saved agreement views include
-the status view, search, adviser, source, status, year and sort. Load view can
-reapply it after other filters change. Personal views use the existing adviser
-preferences; the login must be mapped to an adviser as before.
-
-Custom agreement titles remain visible and are retained when closing/saving
-Studio. Existing draft content, fees, signature records and signing links are
-preserved. This full release includes v0.18.29 draft recovery, v0.18.28 removal
-controls, the adviser-team/sign-off work and Temporary Retirement instructions.
-All migration names/contents, server code and intake embeds are unchanged.
-Do not reset migrations. This package has not been deployed by this session.
+For a recently issued agreement affected by the editor switching back,
+reopening loads its saved cover choice. Regenerate its PDF from that view.
+Truly historical issued agreements saved with the original cover retain it.
+This update does not alter issued copies, signature records, fees or terms.
+No live record was accessed or changed in this session. Packaged, not deployed.
