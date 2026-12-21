@@ -1,6 +1,7 @@
 import { AgreementRegister, AgreementSavedViews, displayDate as agreementDisplayDate } from './src/ui/AgreementRegister.jsx';
 import { agreementRows as buildAgreementRows, filterAgreementRows, normaliseAgreementView, signingProgress as agreementSigningProgress, canContinueAgreement, canDeleteAgreementDraft, agreementAgeLabel, mergeAgreementSnapshot } from './src/agreement-register.mjs';
 import StudioTemplateManager from './src/ui/StudioTemplateManager.jsx';
+import FormAutoReplySettings from './src/ui/FormAutoReplySettings.jsx';
 import WebsiteStudio from './src/ui/WebsiteStudio.jsx';
 import AssessmentEntry, { AssessmentEntryTags } from './src/AssessmentEntry.jsx';
 import { assessmentEntryLabel, matchesAssessmentEntry, invitingAdviserOptions } from './netlify/functions/_intake-entry.mjs';
@@ -3672,7 +3673,10 @@ export default function App() {
             )}
 
             {tab === 'backups' && canManageBackups && (
+              <div className="stack workspace-modern-page">
+              <FormAutoReplySettings loadSettings={()=>callApi('getFormAutoReplies')} saveSettings={settings=>callApi('saveFormAutoReplies',{settings})} retryFailed={()=>callApi('retryFailedFormAutoReplies')} saving={saving}/>
               <BackupWorkspace accessCode={accessCode} identityUser={identityUser} confirmAction={askCrmConfirm} notify={showCrmToast} />
+              </div>
             )}
           </>
         )}
@@ -21520,6 +21524,32 @@ function CalmWorkDashboard({ clients = [], advisers = [], scopeAdviserId = 'all'
   </section>;
 }
 
+function matterActionReminder(client) {
+  const activity=normaliseMatterActivity(client.matterActivity);
+  const newest=items=>items.map((item,index)=>({...item,index})).sort((a,b)=>{
+    const time=value=>{const parsed=Date.parse(value||'');return Number.isFinite(parsed)?parsed:0;};
+    return time(b.date)-time(a.date)||b.index-a.index;
+  })[0];
+  const previous=newest([
+    ...activity.filter(item=>item.type==='action-completed'&&item.detail.trim()).map(item=>({text:item.detail,date:item.createdAt,by:item.createdBy})),
+    ...normaliseNextActionLog(client.nextActionLog).filter(item=>item.action).map(item=>({text:item.action,date:item.completedAt||item.completedDate,by:''})),
+  ]);
+  const update=newest(activity.filter(item=>['workflow','note','update'].includes(item.type)&&(item.title.trim()||item.detail.trim())).map(item=>({
+    text:[item.title.trim(),item.detail.trim()===item.title.trim()?'':item.detail.trim()].filter(Boolean).join(' — '),date:item.createdAt,by:item.createdBy,
+  })));
+  return {previous,update};
+}
+
+function MatterReminderLine({label,item,empty}) {
+  const [expanded,setExpanded]=useState(false);
+  const text=item?.text||empty;
+  useEffect(()=>setExpanded(false),[text]);
+  const long=text.length>180;
+  const date=item?.date&&Number.isFinite(Date.parse(item.date))?new Intl.DateTimeFormat('en-NZ',{day:'numeric',month:'short',year:'numeric',timeZone:'Pacific/Auckland'}).format(new Date(item.date)):'';
+  const meta=[date,item?.by].filter(Boolean).join(' · ');
+  return <p className="matter-reminder-line"><strong>{label}:</strong>{' '}{long&&!expanded?text.slice(0,177)+'…':text}{meta&&<span className="matter-reminder-meta"> · {meta}</span>}{long&&<>{' '}<button className="matter-reminder-toggle" type="button" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded?'Show less':'Show more'}</button></>}</p>;
+}
+
 function CalmMatterUpdate({ client, adviser, advisers = [], onClose, onOpenFullClient, saveClient, saving, onReturnToWork, commercial = false, intakeEnquiries = [] }) {
   const [eventType,setEventType]=useState('Reviewed documents / information');
   const [note,setNote]=useState('');
@@ -21533,6 +21563,8 @@ function CalmMatterUpdate({ client, adviser, advisers = [], onClose, onOpenFullC
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const [changed,setChanged]=useState(false);
+  const actionReminderId=React.useId();
+  const actionReminder=matterActionReminder(client);
   const [historyOpen,setHistoryOpen]=useState(false);
   const [actionLogOpen,setActionLogOpen]=useState(false);
   const pinned=latestPinnedMatterNote(client);
@@ -21601,7 +21633,13 @@ function CalmMatterUpdate({ client, adviser, advisers = [], onClose, onOpenFullC
       <label className="field"><span>What happened?</span><select aria-label="What happened?" value={eventType} onChange={e=>changeEvent(e.target.value)}>{MATTER_UPDATE_EVENT_GROUPS.map(g=><optgroup key={g.label} label={g.label}>{g.options.map(v=><option key={v}>{v}</option>)}</optgroup>)}</select></label>
       <label className="field"><span>Internal note</span><textarea rows="3" value={note} onChange={e=>update(setNote,e.target.value)} placeholder="A short record of the update"/></label>
       <label className="field"><span>Who acts next?</span><select aria-label="Who acts next?" value={matterStatus} onChange={e=>update(setMatterStatus,e.target.value)}>{[['Adviser action required','Adviser'],['Client action required','Client'],['Waiting on third party','Third party'],['Waiting on INZ','Immigration New Zealand'],['Ready to progress','Ready to progress'],['Completed','Completed']].map(([value,title])=><option key={value} value={value}>{title}</option>)}</select></label>
-      <label className="field"><span>Next action</span><input value={nextAction} disabled={matterStatus==='Completed'} onChange={e=>update(setNextAction,e.target.value)} placeholder="One clear next step"/></label>
+      <div className="matter-next-action-entry">
+        <div id={actionReminderId} className="matter-action-reminder" role="note" aria-label="Previous action and latest update">
+          <MatterReminderLine label="Previous action" item={actionReminder.previous} empty="No previous action recorded."/>
+          <MatterReminderLine label="Last update" item={actionReminder.update} empty="No saved matter update recorded."/>
+        </div>
+        <label className="field"><span>Next action</span><input aria-describedby={actionReminderId} value={nextAction} disabled={matterStatus==='Completed'} onChange={e=>update(setNextAction,e.target.value)} placeholder="One clear next step"/></label>
+      </div>
       <label className="field"><span>{waiting?'Review date':'Due date'}</span><input type="date" disabled={matterStatus==='Completed'} value={actionDate} onChange={e=>update(setActionDate,e.target.value)}/></label>
       {waiting&&<p className="calm-field-help">The matter returns to My Work on its review date.</p>}
       {!commercial&&<details><summary>Matter stage</summary><label className="field"><span>Stage</span><select value={stageId} onChange={e=>update(setStageId,e.target.value)}><option value="">Keep current stage</option>{stages.map(s=><option value={s.id} key={s.id}>{s.label}</option>)}</select></label></details>}

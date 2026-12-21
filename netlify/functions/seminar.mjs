@@ -1,4 +1,5 @@
 import { getDatabase } from '@netlify/database';
+import {captureSeminarReply} from './_form-auto-replies.mjs';
 import { getNotificationRecipients } from './_notification-recipients.mjs';
 
 const MAX_TEXT = 6000;
@@ -74,6 +75,7 @@ export default async function seminarRequestHandler(request) {
       VALUES (${seminarId}, 'New', ${registration.fullName}, ${nullableDate(registration.dateOfBirth)}, ${registration.citizenshipCountry}, ${registration.residenceCountry}, ${registration.timezone}, ${registration.email}, ${registration.partnershipStatus}, ${registration.highestQualification}, ${registration.currentOccupation}, ${registration.workHistory}, ${registration.healthCharacterIssues}, ${registration.englishAbility}, CAST(${JSON.stringify(registration)} AS jsonb))
       RETURNING id, created_at`;
 
+    await captureSeminarReply(db(),rows[0]?.id);
     try {
       await sendSeminarNotificationEmail({ registrationId: rows[0]?.id || '', registration, seminar });
     } catch (notifyError) {

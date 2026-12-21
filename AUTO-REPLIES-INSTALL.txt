@@ -1,0 +1,56 @@
+THiS CRM v0.18.33 - Automatic form receipts and office leave
+
+Upload the full extracted contents of THiS-CRM-v0.18.33.zip to the existing
+thisvisacrm repository, replacing matching files. Let Netlify build and deploy.
+Refresh the CRM and open Admin & backup > Automatic replies & office leave.
+No new environment variables, dependencies or Squarespace changes are needed.
+The existing Microsoft email configuration and sender mailbox are reused.
+
+One additive migration is included:
+20261222000100_add_form_auto_replies.sql
+It creates settings and delivery-queue tables only. All 54 previously applied
+migrations keep their existing names and bytes. Do not reset migrations.
+
+Automatic client receipts are enabled for new CRM-connected contact forms,
+initial enquiries, full assessments, employer accreditation questionnaires and
+seminar registrations. The initial enquiry and completed optional assessment
+get different receipts. An adviser-directed assessment only gets a receipt
+when the full assessment is submitted, not when the initial draft starts.
+Seminar receipts acknowledge receipt, not approval; joining emails stay separate.
+Existing staff notifications continue independently.
+
+CONFIRMED LEAVE PERIOD - prefilled on first migration:
+First day away: 23 December 2026
+Time away starts: 12:00 (midday), Pacific/Auckland
+First day back: 11 January 2027
+Message: Emails will be monitored, but responses will be delayed.
+Normal wording is used before midday on 23 December. Leave wording applies
+from midday through 10 January. Normal wording resumes on 11 January.
+Existing edited settings are not overwritten if the migration is re-run.
+
+Admin can add multiple dated periods, including future years; change the usual
+response message; enable/disable each form category; and set the team Reply-To
+address. The default Reply-To is immigration@turnerhopkins.co.nz. The sender is
+the existing Microsoft notification mailbox. Preview date/time shows standard
+receipt wording without sending an email. Custom template edits are applied
+when sending; edit these in Tools > Email templates (Automatic receipt entries).
+The current response/leave paragraph is always added automatically.
+
+The production scheduled function form-auto-replies runs every minute and sends
+up to five queued receipts per run. Scheduled functions do not run automatically
+on deploy previews. Form saving never waits for Outlook. Delivery status is
+visible in Admin and accepted mail appears in the existing email log/Sent Items.
+Sent means Microsoft accepted the message, not that the recipient read it.
+
+Definite failures retry up to five times, five minutes apart. Retry failed
+replies requeues recent failures. Unknown outcomes are held to avoid duplicate
+mail: check Microsoft Sent Items before taking further action. They are never
+automatically retried. Replies older than seven days are retired. Archived,
+spam, declined or removed source records are skipped before sending. There
+is no retrospective mailing to submissions received before activation. Existing
+incomplete assessments still get a receipt if completed after activation.
+
+This full release includes v0.18.32 next-action reminders, v0.18.31 agreement
+cover consistency and all earlier fixes. Packaged, not deployed. No actual
+client email or production data was used in testing. Browser visual review was
+unavailable in this session; automated, build and function-bundle checks passed.

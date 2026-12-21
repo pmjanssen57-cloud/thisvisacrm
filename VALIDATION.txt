@@ -1,19 +1,29 @@
-THiS CRM v0.18.31 - Validation
+THiS CRM v0.18.33 - Validation
 
-PASS regression reproduced before the fix: 5 of 7 focused checks failed,
-including the real CRM issue-confirmation branch selecting the legacy cover.
-PASS after fix: all 7 focused checks, including Draft and Ready across all 12
-application categories, live editor/snapshot/reopen agreement, preservation
-of custom wording/fees/empty lists, old issued covers, already-modern issued
-covers, and standalone send/acceptance transitions.
-PASS 130 total automated checks including all 123 v0.18.30 regression checks.
-PASS Node 20.19 production build and PWA validation.
-PASS browser with synthetic data: new SMC and earlier draft retain the modern
-cover after issue confirmation; original sent copy retains legacy layout;
-modern sent copy and client-facing review display the updated layout. Cover
-viewed visually. No live issue, email, signature or acceptance performed.
-A shared Studio observer console error was recorded in the test tab; the
-cover and client review rendered. No exported PDF file was inspected.
-PASS archive byte verification, public/dist consistency and migration/server
-byte comparison to v0.18.30. New cache and author/client script URLs checked.
-No production records were accessed or changed. Not deployed.
+PASS 156 automated checks: 26 automatic reply/leave tests plus the 130 prior
+agreement, instructions, intake and Website Studio regression checks.
+New checks use PGlite and simulated mail calls only. They cover:
+- NZ day rollover and daylight saving; inclusive leave start and exclusive
+  return date; cross-year periods; no invented annual recurrence.
+- The exact midday 23 December 2026 boundary and 11 January 2027 return;
+  monitored inbox message and suppression of normal response promises.
+- Invalid/reversed/overlapping dates and invalid start times/reply addresses.
+- All receipt types; seminar acknowledgement without approval/joining links;
+  escaping of customer names and mandatory leave paragraph on edited templates.
+- Idempotent queue capture and concurrent send claims; no resend of sent mail;
+  separate initial/full receipts; no receipt for adviser-directed draft starts.
+- Channel/global switches; definite failure retry; uncertain outcome holds;
+  post-send database failure; stale preparation/send handling; attempt/age caps.
+- Recovery of new contact/seminar/employer submissions; old submissions excluded;
+  completion of an old incomplete assessment included; removed/spam suppression.
+- Current template/settings at send time; no copied private questionnaire answers;
+  one client recipient and Reply-To; bounded Microsoft requests; no live mail.
+- Initial leave schedule is prefilled once, and edited settings survive replay.
+PASS Node 20.19 production Vite build and PWA validation.
+PASS Node 20 bundling of all five changed function entry points and relative code.
+PASS old source/migration preservation and archive byte verification.
+
+LIMIT: the browser preview kernel failed to start on this host. The admin
+screen compiled, but visual layout and interactive controls were not verified
+in a browser in this session. No claim of a live Outlook delivery test is made.
+No production database, record, email, approval, signature or deployment changed.

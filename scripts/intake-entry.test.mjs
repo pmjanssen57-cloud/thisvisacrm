@@ -78,6 +78,9 @@ test('form origin and inviter filters keep earlier untagged forms visible by def
 });
 test('all applied migration names and checksums match v0.18.24',()=>{
   const expected=JSON.parse(fs.readFileSync(new URL('./intake-migration-baseline.json',import.meta.url),'utf8')),current=new URL('../netlify/database/migrations/',import.meta.url);
-  assert.deepEqual(fs.readdirSync(current).filter(x=>x.endsWith('.sql')).sort(),Object.keys(expected).sort());
+  const names=fs.readdirSync(current).filter(x=>x.endsWith('.sql'));
+  for(const name of Object.keys(expected))assert(names.includes(name),`Applied migration missing: ${name}`);
+  const lastApplied=Object.keys(expected).reduce((highest,name)=>{const n=BigInt(name.split('_')[0]);return n>highest?n:highest;},0n);
+  for(const name of names.filter(name=>!(name in expected)))assert(BigInt(name.split('_')[0])>lastApplied,`New migration is out of order: ${name}`);
   for(const [name,checksum] of Object.entries(expected))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(new URL(name,current))).digest('hex'),checksum,name);
 });

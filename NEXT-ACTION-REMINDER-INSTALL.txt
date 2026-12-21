@@ -1,0 +1,22 @@
+THiS CRM v0.18.32 - Previous action and latest update reminders
+
+Extract THiS-CRM-v0.18.32.zip and upload the full contents to the existing
+thisvisacrm repository, replacing matching files. Let Netlify build and deploy.
+Refresh the CRM and reopen Update matter.
+
+Two compact reminders now appear immediately above the Next action field:
+- Previous action: the last recorded completed/replaced scheduled action.
+- Last update: the latest saved matter update or adviser note.
+Dates and adviser attribution are shown where recorded. Longer notes have a
+Show more / Show less button. Where no history exists, the panel says so.
+
+These are saved-history reminders. They stay unchanged while you enter a new
+update, then reflect the saved history when you reopen the matter. Existing
+action logs and matter notes are used; no new data collection is needed.
+Commercial matters can also use their recorded action-completion history.
+
+No environment change, dependency, database migration or Squarespace edit.
+All 54 migrations match v0.18.31 exactly. Do not reset migrations.
+This is a full release and includes the v0.18.31 agreement-cover fix and the
+v0.18.30 agreement register improvements. No live records were changed.
+Packaged, not deployed by this session.

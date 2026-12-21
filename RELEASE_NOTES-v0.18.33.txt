@@ -1,0 +1,33 @@
+THiS CRM v0.18.33 - Leave-aware client acknowledgements
+
+Adds five receipt templates: contact, initial enquiry, completed assessment,
+employer questionnaire and seminar registration. Form handlers queue receipts
+after saving, independently of staff alerts. Retry callbacks use a unique job
+per source record and receipt kind. The scheduled sender recovers newly saved
+forms whose enqueue was interrupted; the activation boundary excludes old
+submissions. New completion of an existing incomplete assessment is included.
+
+Admin & backup now includes Automatic replies & office leave. Dates are explicit
+for each year, with a start time and a first day back. Actual send time in New
+Zealand determines which response paragraph applies. Normal response wording
+is replaced during a closure. Prefills the confirmed midday 23 December 2026
+closure, 11 January 2027 return and monitored-inbox/delayed-response message.
+Settings management and retry controls enforce existing administrator access.
+
+Client receipt bodies are editable using the existing template editor; the
+office paragraph is appended separately. The template cache key changes so new
+templates appear after deployment while existing stored edits are preserved.
+The receipt includes no assessment answers, medical history or attachments.
+Client replies go to the configured team address; no staff CC list is exposed.
+
+Queue claims prevent concurrent duplicate delivery. Known failures retry;
+uncertain mail outcomes are held for review. A database write failure after
+Microsoft accepts a send is treated as uncertain, not as safe to resend.
+Five bounded requests run concurrently within the scheduled-function limit.
+
+One additive migration creates two tables and a pending-job index. Previously
+applied migration checksums are unchanged. The migration regression test now
+allows correctly ordered additive migrations and still checks all old bytes.
+No old form records, adviser flags, agreements, terms, signatures or incomplete
+drafts are rewritten. Existing backup enumeration automatically includes the
+new tables and migration. No new package dependency or secret is required.

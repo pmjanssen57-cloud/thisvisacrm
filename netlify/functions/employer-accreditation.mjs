@@ -1,4 +1,5 @@
 import { getDatabase } from '@netlify/database';
+import {captureEmployerReply} from './_form-auto-replies.mjs';
 import { getStore } from '@netlify/blobs';
 import crypto from 'node:crypto';
 import { getNotificationRecipients } from './_notification-recipients.mjs';
@@ -49,6 +50,7 @@ export default async function employerAccreditationHandler(request) {
         ${JSON.stringify(duplicateFlags)}::jsonb, ${JSON.stringify({ ...payload, uploadedFiles })}::jsonb
       ) RETURNING id, submitted_at`;
     const questionnaireId = rows[0]?.id || '';
+    if(questionnaireId)await captureEmployerReply(database,questionnaireId);
 
     if (linkedDraft?.id && questionnaireId) {
       await database.sql`UPDATE employer_accreditation_drafts SET status='Submitted', submitted_questionnaire_id=${questionnaireId}, updated_at=NOW() WHERE id=${linkedDraft.id}`;

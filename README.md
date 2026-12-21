@@ -1,3 +1,3 @@
-# THiS CRM v0.18.31
+# THiS CRM v0.18.33
 
-Keeps the updated cover consistent between the draft, immediate post-issue editor and saved copy. Includes v0.18.30 agreement management and prior fixes. See UPLOAD-CHECKLIST.txt and RELEASE_NOTES-v0.18.31.txt.
+Automatic client receipts for contact/intake forms and seminar registrations, with admin-managed office leave. Prefilled midday 23 December 2026 to 11 January 2027. See UPLOAD-CHECKLIST.txt. Full release including prior next-action and agreement fixes.

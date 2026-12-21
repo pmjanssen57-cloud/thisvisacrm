@@ -1,5 +1,14 @@
 /* Approved Calm precision design, v0.17.50. Shared screen UI only. */
 @media screen {
+ .calm-panel-update .matter-next-action-entry{display:grid;gap:10px;min-width:0;}
+ .calm-panel-update .matter-action-reminder{display:grid;gap:5px;color:#52665e;font-size:13px;line-height:1.5;overflow-wrap:anywhere;}
+ .calm-panel-update .matter-reminder-line{margin:0;}
+ .calm-panel-update .matter-reminder-line strong{font-weight:600;color:#394e43;}
+ .calm-panel-update .matter-reminder-meta{color:#62736e;}
+ .calm-panel-update .matter-reminder-toggle{font:inherit;font-weight:600;color:#005f50;background:none;border:0;padding:3px 2px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+ .calm-panel-update .matter-reminder-toggle:focus-visible{outline:2px solid #16866b;outline-offset:2px;}
+}
+@media screen {
  html,body{min-width:0; background:#fff; -webkit-text-size-adjust:100%;}
  .calm-ui{--ink:#223633;--muted:#62736e;--line:#e2e8e5;--mw-ink:#223633;--mw-canvas:#fff;--mint:#e6f2ed;font-size:15px;line-height:1.5;}
  .app-shell.calm-ui{grid-template-columns:236px minmax(0,1fr)!important;grid-template-rows:72px minmax(0,1fr)!important;background:#fff!important;}

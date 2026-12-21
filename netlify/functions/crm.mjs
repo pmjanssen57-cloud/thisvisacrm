@@ -1,4 +1,6 @@
 import agreementDraftState from '../../public/agreement-draft-state.js';
+import {AUTO_REPLY_TEMPLATES} from '../../src/form-auto-replies.mjs';
+import {autoReplyAdmin} from './_form-auto-replies.mjs';
 import agreementAdviserContent from '../../public/agreement-adviser-content.js';
 import {upgradeAgreementDrafts} from './_agreement-draft-upgrade.mjs';
 import { JOURNEY_EMAIL_TEMPLATES } from './_intake-journey.mjs';
@@ -87,7 +89,7 @@ const PORTAL_DOCUMENT_STORE = 'client-portal-documents';
 const INTAKE_UPLOAD_STORE = 'intake-uploads';
 const COMMERCIAL_DOCUMENT_STORE = 'commercial-documents';
 const CRM_ADVISER_CACHE_KEY = 'advisers-v1';
-const CRM_EMAIL_TEMPLATE_CACHE_KEY = 'email-templates-v1';
+const CRM_EMAIL_TEMPLATE_CACHE_KEY = 'email-templates-v2-auto-replies';
 const CRM_INSTRUCTION_LIBRARY_CACHE_KEY = 'instruction-template-library-v1';
 const CRM_AGREEMENT_LIBRARY_CACHE_KEY = 'agreement-template-library-v1';
 const CRM_CONSULTATION_TYPE_CACHE_KEY = 'consultation-types-v1';
@@ -99,6 +101,7 @@ const DEFAULT_CONSULTATION_TYPES = [
 ];
 
 const DEFAULT_EMAIL_TEMPLATES = [
+  ...AUTO_REPLY_TEMPLATES,
   ...JOURNEY_EMAIL_TEMPLATES,
   {
     key: 'contact_intake_invite',
@@ -558,6 +561,10 @@ async function handleCrmEvent(event) {
 
     const body = requestBody;
     const action = requestAction;
+    if(['getFormAutoReplies','saveFormAutoReplies','retryFailedFormAutoReplies'].includes(action)){
+      requireAdminAccess(accessContext,'Automatic replies and office leave');
+      return json(await autoReplyAdmin(db(),action,body,auth.user?.email||accessContext.adviserName||'CRM administrator'));
+    }
     if (action === 'websiteStudio') return json(await websiteStudio(db(), accessContext, body, auth.user?.email || accessContext.adviserName || 'CRM administrator'));
 
     if (action === 'getAgreementUpdates') {

@@ -1,0 +1,162 @@
+THiS CRM v0.18.33 - Standard receipt examples
+Illustrative names only. Saved template edits may change the body. No mail has been sent.
+
+Contact form - 2026-12-22
+Subject: We have received your enquiry
+Reply-To: immigration@turnerhopkins.co.nz
+
+Hi Alex,
+
+Thank you for contacting Turner Hopkins Immigration Specialists. We have received your enquiry.
+
+Our team will be in touch within one business day.
+
+Kind regards,
+Turner Hopkins Immigration Specialists
+
+----------------
+
+Initial enquiry - 2026-12-22
+Subject: We have received your initial enquiry
+Reply-To: immigration@turnerhopkins.co.nz
+
+Hi Alex,
+
+Thank you for your initial enquiry to Turner Hopkins Immigration Specialists. Your contact details and enquiry are with our team. If you also complete the optional assessment, we will send a separate confirmation when it is submitted.
+
+Our team will be in touch within one business day.
+
+Kind regards,
+Turner Hopkins Immigration Specialists
+
+----------------
+
+Full immigration assessment - 2026-12-22
+Subject: We have received your immigration assessment
+Reply-To: immigration@turnerhopkins.co.nz
+
+Hi Alex,
+
+Thank you for completing your Turner Hopkins immigration assessment. We have received your submission. Our team will review the information and contact you about the next steps.
+
+Our team will be in touch within one business day.
+
+Kind regards,
+Turner Hopkins Immigration Specialists
+
+----------------
+
+Employer questionnaire - 2026-12-22
+Subject: We have received your employer questionnaire
+Reply-To: immigration@turnerhopkins.co.nz
+
+Hi Alex,
+
+Thank you for completing the employer accreditation questionnaire for Example Company. We have received your submission and will review the information provided.
+
+Our team will be in touch within one business day.
+
+Kind regards,
+Turner Hopkins Immigration Specialists
+
+----------------
+
+Seminar registration - 2026-12-22
+Subject: We have received your seminar registration
+Reply-To: immigration@turnerhopkins.co.nz
+
+Hi Alex,
+
+Thank you for registering your interest in Our immigration seminar. We have received your registration. Our team will review it and send a separate email confirming your place and any joining details. This receipt does not yet confirm a place at the seminar.
+
+Our team will be in touch within one business day.
+
+Kind regards,
+Turner Hopkins Immigration Specialists
+
+----------------
+
+Contact form - 2026-12-25
+Subject: We have received your enquiry
+Reply-To: immigration@turnerhopkins.co.nz
+
+Hi Alex,
+
+Thank you for contacting Turner Hopkins Immigration Specialists. We have received your enquiry.
+
+Our office is closed from midday on 23 December 2026. We return on 11 January 2027.
+
+Emails will be monitored, but responses will be delayed.
+
+Kind regards,
+Turner Hopkins Immigration Specialists
+
+----------------
+
+Initial enquiry - 2026-12-25
+Subject: We have received your initial enquiry
+Reply-To: immigration@turnerhopkins.co.nz
+
+Hi Alex,
+
+Thank you for your initial enquiry to Turner Hopkins Immigration Specialists. Your contact details and enquiry are with our team. If you also complete the optional assessment, we will send a separate confirmation when it is submitted.
+
+Our office is closed from midday on 23 December 2026. We return on 11 January 2027.
+
+Emails will be monitored, but responses will be delayed.
+
+Kind regards,
+Turner Hopkins Immigration Specialists
+
+----------------
+
+Full immigration assessment - 2026-12-25
+Subject: We have received your immigration assessment
+Reply-To: immigration@turnerhopkins.co.nz
+
+Hi Alex,
+
+Thank you for completing your Turner Hopkins immigration assessment. We have received your submission. Our team will review the information and contact you about the next steps.
+
+Our office is closed from midday on 23 December 2026. We return on 11 January 2027.
+
+Emails will be monitored, but responses will be delayed.
+
+Kind regards,
+Turner Hopkins Immigration Specialists
+
+----------------
+
+Employer questionnaire - 2026-12-25
+Subject: We have received your employer questionnaire
+Reply-To: immigration@turnerhopkins.co.nz
+
+Hi Alex,
+
+Thank you for completing the employer accreditation questionnaire for Example Company. We have received your submission and will review the information provided.
+
+Our office is closed from midday on 23 December 2026. We return on 11 January 2027.
+
+Emails will be monitored, but responses will be delayed.
+
+Kind regards,
+Turner Hopkins Immigration Specialists
+
+----------------
+
+Seminar registration - 2026-12-25
+Subject: We have received your seminar registration
+Reply-To: immigration@turnerhopkins.co.nz
+
+Hi Alex,
+
+Thank you for registering your interest in Our immigration seminar. We have received your registration. Our team will review it and send a separate email confirming your place and any joining details. This receipt does not yet confirm a place at the seminar.
+
+Our office is closed from midday on 23 December 2026. We return on 11 January 2027.
+
+Emails will be monitored, but responses will be delayed.
+
+Kind regards,
+Turner Hopkins Immigration Specialists
+
+----------------

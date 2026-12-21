@@ -1,0 +1,16 @@
+THiS CRM v0.18.32 - Context while setting the next action
+
+The Update matter panel shows the previous completed/replaced action and the
+latest substantive saved matter update/note, just above the Next action input.
+Both use 13px text with clear labels. Known dates display in New Zealand time;
+unknown dates remain absent. Long text can expand without changing form state.
+
+History selection uses recorded completion/update timestamps, with saved order
+as the tie breaker. Undated entries do not displace known newer records.
+Pinned-note changes, rescheduling and reminder housekeeping are excluded from
+the last substantive update. Explicit action-completed events support matters
+without a scheduled-action log. No completion is inferred from a future action.
+
+This adds read-only context. The save handler, activity append, validation,
+status, next action, due/review date and portal behaviour are unchanged.
+No server changes or migrations. All agreement and intake assets are unchanged.

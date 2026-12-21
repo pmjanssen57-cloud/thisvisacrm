@@ -1,4 +1,5 @@
 import { DIRECTED } from './_intake-entry.mjs';
+import {captureIntakeReply} from './_form-auto-replies.mjs';
 import { JOURNEY, INITIAL, STARTED, COMPLETED, JOURNEY_EMAIL_TEMPLATES, ensureJourneySchema, createInitialEnquiry, syncJourneyEnquiry, syncJourneyUploads, sendJourneyNotifications } from './_intake-journey.mjs';
 import { getDatabase } from '@netlify/database';
 import { getStore } from '@netlify/blobs';
@@ -128,6 +129,7 @@ export default async function intakeRequestHandler(request) {
       const draft = await readIntakeDraftByToken(clean(input.token));
       if (!draft || row.status==='Archived') return json({error:'Your initial enquiry has already been received. This continuation link is no longer available. Please contact Turner Hopkins to add information.'},410);
       if (draft && isDraftExpired(draft) && draft.status !== 'Submitted') return json({error:'This continuation link has expired. Your initial enquiry is already with our team. Please contact us if you need to add information.'},410);
+      await captureIntakeReply(db(),row.id,{initialOnly:true});
       await sendJourneyNotifications(db(),sendNewIntakeNotificationEmail,{intakeId:row.id});
       return json({ok:true,intakeId:row.id,submitted:row.raw_payload?.initialEnquiryStage===COMPLETED,draft:draft ? publicIntakeDraft(draft,clean(input.token)) : null});
     }
@@ -146,7 +148,7 @@ export default async function intakeRequestHandler(request) {
     if (payload.intakeSubmissionKey) {
       const existingRows = await db().sql`SELECT id, raw_payload FROM intake_enquiries WHERE raw_payload ->> 'intakeSubmissionKey' = ${payload.intakeSubmissionKey} ORDER BY created_at DESC LIMIT 1`;
       const existing = existingRows[0];
-      if (existing?.id) { const existingPayload = existing.raw_payload && typeof existing.raw_payload === 'object' ? existing.raw_payload : {}; return json({ ok: true, intakeId: existing.id, uploadToken: clean(existingPayload.intakeUploadToken), expectedUploads: Array.isArray(existingPayload.intakeExpectedUploads) ? existingPayload.intakeExpectedUploads : [], resumed: true }); }
+      if (existing?.id) { await captureIntakeReply(db(),existing.id); const existingPayload = existing.raw_payload && typeof existing.raw_payload === 'object' ? existing.raw_payload : {}; return json({ ok: true, intakeId: existing.id, uploadToken: clean(existingPayload.intakeUploadToken), expectedUploads: Array.isArray(existingPayload.intakeExpectedUploads) ? existingPayload.intakeExpectedUploads : [], resumed: true }); }
     }
 
     let linkedDraft = null;
@@ -163,6 +165,7 @@ export default async function intakeRequestHandler(request) {
     if (isJourney && linkedDraft.status === 'Submitted') {
       const [record] = await db().sql`SELECT id,raw_payload FROM intake_enquiries WHERE id=${linkedDraft.submitted_intake_id} LIMIT 1`;
       if (!record) return json({error:'This enquiry is no longer available.'},410);
+      await captureIntakeReply(db(),record.id);
       await sendJourneyNotifications(db(),sendNewIntakeNotificationEmail,{intakeId:record.id});
       return json({ok:true,intakeId:record.id,uploadToken:record.raw_payload.intakeUploadToken || '',expectedUploads:record.raw_payload.intakeExpectedUploads || [],uploadedKinds:Object.keys(record.raw_payload.intakeUploads || {}),resumed:true});
     }
@@ -185,6 +188,7 @@ export default async function intakeRequestHandler(request) {
     `;
 
     const intakeId = rows[0]?.id || '';
+    if(intakeId)await captureIntakeReply(db(),intakeId);
 
     if (linkedDraft?.id && intakeId) {
       await db().sql`UPDATE intake_drafts SET status = 'Submitted', submitted_intake_id = ${intakeId}, updated_at = NOW() WHERE id = ${linkedDraft.id}`;
