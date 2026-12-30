@@ -1,29 +1,29 @@
-THiS CRM v0.18.33 - Validation
+THiS CRM v0.18.34 - Validation
 
-PASS 156 automated checks: 26 automatic reply/leave tests plus the 130 prior
-agreement, instructions, intake and Website Studio regression checks.
-New checks use PGlite and simulated mail calls only. They cover:
-- NZ day rollover and daylight saving; inclusive leave start and exclusive
-  return date; cross-year periods; no invented annual recurrence.
-- The exact midday 23 December 2026 boundary and 11 January 2027 return;
-  monitored inbox message and suppression of normal response promises.
-- Invalid/reversed/overlapping dates and invalid start times/reply addresses.
-- All receipt types; seminar acknowledgement without approval/joining links;
-  escaping of customer names and mandatory leave paragraph on edited templates.
-- Idempotent queue capture and concurrent send claims; no resend of sent mail;
-  separate initial/full receipts; no receipt for adviser-directed draft starts.
-- Channel/global switches; definite failure retry; uncertain outcome holds;
-  post-send database failure; stale preparation/send handling; attempt/age caps.
-- Recovery of new contact/seminar/employer submissions; old submissions excluded;
-  completion of an old incomplete assessment included; removed/spam suppression.
-- Current template/settings at send time; no copied private questionnaire answers;
-  one client recipient and Reply-To; bounded Microsoft requests; no live mail.
-- Initial leave schedule is prefilled once, and edited settings survive replay.
+PASS 173 automated checks: 17 assessment inbox tests plus all 156 prior tests.
+New checks cover New versus readiness, directed started/submitted records,
+three assessment stages, legacy submissions, 100% unsent drafts, linked record
+and draft de-duplication, submitted parent with stale Draft, multiple distinct
+applications for one email, retained answers without a draft, initial-only
+visitor drafts, lagging parent stage, linked legacy drafts, archived/spam
+follow-up suppression, adviser scope, separate attention counts, actual
+submission timestamp, immutable input data and closed historical discovery.
 PASS Node 20.19 production Vite build and PWA validation.
-PASS Node 20 bundling of all five changed function entry points and relative code.
-PASS old source/migration preservation and archive byte verification.
+PASS browser using the actual IntakeWorkspace with synthetic records:
+- Submitted includes only three genuine/legacy submitted records and excludes
+  the in-progress directed record and initial enquiry.
+- In progress shows two active drafts plus one retained-answer record, with
+  no duplicate parent row and no stale Draft for a submitted parent.
+- View saved answers opens the linked record with the not-submitted notice.
+- Initial enquiry only shows its one record and Respond to initial enquiry.
+- All intake records and status All retain all seven records, including the
+  closed partial record with an explicit Not submitted label.
+- In-progress search finds the standalone draft; no old Incomplete nav tab;
+  page width/scrollWidth both 1265px; no browser console errors.
+PASS archive/source byte verification. Every server file, existing public
+agreement/intake asset except SW cache key, all 55 migrations, dependency
+lockfile and Netlify settings are unchanged from v0.18.33.
 
-LIMIT: the browser preview kernel failed to start on this host. The admin
-screen compiled, but visual layout and interactive controls were not verified
-in a browser in this session. No claim of a live Outlook delivery test is made.
-No production database, record, email, approval, signature or deployment changed.
+No production record or live email was read or changed. Browser fixture save
+and mail callbacks were synthetic; no live submission, reminder, conversion,
+archive, deletion or deployment was performed. Mobile visual QA not performed.

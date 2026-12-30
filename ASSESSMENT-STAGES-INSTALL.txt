@@ -1,0 +1,40 @@
+THiS CRM v0.18.34 - Clear assessment submission stages
+
+Upload the full extracted contents of THiS-CRM-v0.18.34.zip to the existing
+thisvisacrm repository, replacing matching files. Let Netlify build and deploy.
+Refresh the CRM and open Enquiries & Intake > Assessments.
+
+The former Intake and Incomplete tabs are one Assessments area:
+- Submitted: questionnaires actually submitted by the applicant. This is the
+  default review view. New is the handling status, not proof of completion.
+- In progress: saved questionnaires not yet submitted, with the existing
+  chase list, reminders and resume-link controls. Linked intake records and
+  their draft represent one saved assessment in this view. Saved answers
+  without an active draft link remain accessible in a retained-answers section.
+- Initial enquiry only: contact details and enquiry received, without the
+  optional questionnaire being started. Respond to the enquiry from here.
+- All intake records: retained intake records across stages, including older
+  and closed records. Archived records remain in Archive. Standalone drafts
+  without an intake record stay in In progress.
+
+The progress summary is a shortcut to the same Assessments > In progress
+view. The separate Incomplete tab is removed. An old saved Incomplete view
+opens the new In progress view automatically. Stage and handling-status
+filters are separate; All under status means all statuses in the stage.
+
+Submitted counts exclude unfinished questionnaires. Initial enquiries needing
+attention have a separate count. The Assessments navigation badge adds new
+submitted assessments and new initial enquiries, and excludes unfinished work.
+The actual completion timestamp is shown as Submitted rather than the start
+of an adviser-directed form. Prior submitted assessments, invitation tags,
+adviser allocation, exports, reminder history and saved answers are retained.
+100% progress/step eight alone is not a submission. Matching email addresses
+are never used to merge or remove records or distinct assessments.
+
+No new migrations, environment variables, dependencies or Squarespace edits.
+All server code and all 55 migration files match v0.18.33. This full release
+includes the v0.18.33 automatic receipts and confirmed office leave schedule,
+v0.18.32 next-action reminders and v0.18.31 cover fix. If v0.18.33 has not yet
+been installed, its single additive auto-reply migration remains included.
+Do not reset migrations. No existing forms are deleted or rewritten by this
+change. This package has not been deployed by this session.

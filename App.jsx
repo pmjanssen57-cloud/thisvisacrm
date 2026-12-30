@@ -2,6 +2,8 @@ import { AgreementRegister, AgreementSavedViews, displayDate as agreementDisplay
 import { agreementRows as buildAgreementRows, filterAgreementRows, normaliseAgreementView, signingProgress as agreementSigningProgress, canContinueAgreement, canDeleteAgreementDraft, agreementAgeLabel, mergeAgreementSnapshot } from './src/agreement-register.mjs';
 import StudioTemplateManager from './src/ui/StudioTemplateManager.jsx';
 import FormAutoReplySettings from './src/ui/FormAutoReplySettings.jsx';
+import {assessmentInbox,assessmentPhase,assessmentReceivedAt,linkedAssessmentId} from './src/assessment-inbox.mjs';
+import {AssessmentStages,RetainedAssessmentProgress} from './src/ui/AssessmentStages.jsx';
 import WebsiteStudio from './src/ui/WebsiteStudio.jsx';
 import AssessmentEntry, { AssessmentEntryTags } from './src/AssessmentEntry.jsx';
 import { assessmentEntryLabel, matchesAssessmentEntry, invitingAdviserOptions } from './netlify/functions/_intake-entry.mjs';
@@ -3348,7 +3350,7 @@ export default function App() {
 
   const [workOwnership, setWorkOwnership] = useWorkspaceState(`work:role:${dashboardAdviserFilter}`, dashboardAdviserFilter === 'all' ? 'all' : 'primary');
   const sidebarMyWorkCount = useMemo(()=>{const groups=buildMyWorkGroups(activeMatterClients,dashboardAdviserFilter,workOwnership),extra=buildMyWorkExtras(groups.rows,data.personalTasks,dashboardAdviserFilter);return groups.due.length+extra.tasks.filter(t=>['Open','Assigned','In Progress'].includes(t.status)&&t.dueDate&&dateDiff(t.dueDate)<=0).length+extra.reminders.filter(isDashboardActionableDeadlineRow).length;},[activeMatterClients,data.personalTasks,dashboardAdviserFilter,workOwnership]);
-  const sidebarNewEnquiryCount = buildEnquiryAttention(data.intakeEnquiries, data.employerQuestionnaires, data.seminarRegistrations, data.feedbackSubmissions, dashboardAdviserFilter).total;
+  const sidebarNewEnquiryCount = buildEnquiryAttention(data.intakeEnquiries, data.employerQuestionnaires, data.seminarRegistrations, data.feedbackSubmissions, dashboardAdviserFilter, data.intakeDrafts).total;
 
   async function runPersonalQuickAction(actionId) {
     setNewMenuOpen(false);
@@ -4424,9 +4426,9 @@ function buildMyWorkGroups(clients = [], adviserId = 'all', ownership = 'primary
   return { rows, due, unscheduled };
 }
 
-function buildEnquiryAttention(enquiries = [], employers = [], seminars = [], feedback = [], scope = 'all') {
+function buildEnquiryAttention(enquiries = [], employers = [], seminars = [], feedback = [], scope = 'all', drafts = []) {
  const scoped = enquiries.map(normaliseIntakeEnquiry).filter(q=>matchesIntakeAdviserScope(q,scope));
- return enquiryAttentionCounts({ contacts:scoped.filter(isContactIntake), intakes:scoped.filter(q=>!isContactIntake(q)), employers, seminars:seminars.map(normaliseSeminarRegistration), feedback:feedback.map(normaliseFeedbackSubmission) });
+ return enquiryAttentionCounts({ contacts:scoped.filter(isContactIntake), intakes:scoped.filter(q=>!isContactIntake(q)), drafts, employers, seminars:seminars.map(normaliseSeminarRegistration), feedback:feedback.map(normaliseFeedbackSubmission) });
 }
 
 function matterWorkDate(client = {}){const status=normaliseMatterStatus(client.matterStatus,client.clientStatus,client.nextAction);return (status.startsWith('Waiting')||status==='Client action required')?(client.matterReviewDate||client.nextActionDue||''):(client.nextActionDue||client.matterReviewDate||'');}
@@ -8244,13 +8246,15 @@ function formatBookingDateTime(date, time) {
   return `${formatBookingDate(date)} at ${formatBookingTime(time)}`;
 }
 
-function intakeRecommendedAction(record = {}, type = 'intake') {
+function intakeRecommendedAction(record = {}, type = 'intake', drafts = []) {
   if (record.convertedClientId || record.status === 'Converted') return 'Open converted client';
   if (record.status === 'Spam / Duplicate') return 'Leave closed unless restored';
   if (type === 'contact') {
     if (record.status === 'New' || !record.status) return record.email ? 'Send assessment form' : 'Call or review contact details';
     return 'Confirm follow-up completed';
   }
+  if(assessmentPhase(record,drafts)==='initial')return 'Respond to initial enquiry';
+  if(assessmentPhase(record,drafts)==='progress')return 'Await submitted assessment';
   if (record.status === 'New' || !record.status) return 'Review assessment';
   if (record.status === 'Contacted') return 'Convert or close';
   return 'Review record';
@@ -8437,6 +8441,8 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
   const askConfirm = confirmAction || (options => window.THIS_DIALOG.confirm(options));
   const simplifiedStatuses = (statuses || INTAKE_STATUSES).filter((status) => INTAKE_STATUSES.includes(status));
   const [workspaceTab, setWorkspaceTab] = useWorkspaceState('enquiries:section','contact');
+  const [assessmentView,setAssessmentView]=useWorkspaceState('enquiries:assessmentStage',workspaceTab==='drafts'?'progress':'submitted');
+  useEffect(()=>{if(workspaceTab==='drafts'){setAssessmentView('progress');setWorkspaceTab('intake');}},[workspaceTab]);
   const [statusFilter, setStatusFilter] = useWorkspaceState('enquiries:statusFilter','New');
   const [contactVariantFilter, setContactVariantFilter] = useState('All');
   const [assessmentRouteFilter,setAssessmentRouteFilter]=useState('all');
@@ -8507,14 +8513,20 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
     .filter((item) => matchesIntakeAdviserScope(item, dashboardAdviserFilter));
   const allIntakeEnquiries = activeEnquiries.filter((item) => !isContactIntake(item));
   const scopedIntakeEnquiries = allIntakeEnquiries.filter((item) => matchesIntakeAdviserScope(item, dashboardAdviserFilter));
-  const intakeScopeOverride = workspaceTab === 'intake' && (statusFilter === 'Contacted' || Boolean(query.trim()));
+  const intakeScopeOverride = workspaceTab === 'intake' && assessmentView!=='progress' && (statusFilter === 'Contacted' || Boolean(query.trim()));
   const intakeEnquiries = intakeScopeOverride ? allIntakeEnquiries : scopedIntakeEnquiries;
   const normalisedFeedbackSubmissions = (feedbackSubmissions || [])
     .map(normaliseFeedbackSubmission)
     .sort((a, b) => intakeSortTime(b) - intakeSortTime(a));
   const normalisedSeminarRegistrations = (seminarRegistrations || [])
     .map(normaliseSeminarRegistration);
-  const activeIntakeDrafts = (intakeDrafts || []).map(normaliseIntakeDraft).filter((item) => item.status === 'Draft' && (item.payload?.intakeJourney !== 'two-stage' || item.payload?.initialEnquiryStage !== 'Initial enquiry received')).sort((a, b) => intakeSortTime(b) - intakeSortTime(a));
+  const allAssessmentDrafts=(intakeDrafts||[]).map(normaliseIntakeDraft);
+  const assessmentGroups=assessmentInbox(normalisedEnquiries,allAssessmentDrafts,intakeScopeOverride?'all':dashboardAdviserFilter);
+  const activeIntakeDrafts=assessmentGroups.drafts.slice().sort((a,b)=>Date.parse(b.updatedAt||b.createdAt||0)-Date.parse(a.updatedAt||a.createdAt||0));
+  const assessmentStageRecords=intakeEnquiries.filter(item=>assessmentView==='all'||assessmentPhase(item,allAssessmentDrafts)===assessmentView);
+  const progressQuery=query.trim().toLowerCase();
+  const visibleProgressDrafts=activeIntakeDrafts.filter(item=>!progressQuery||[item.firstName,item.lastName,item.email,item.payload?.invitedByAdviserName].join(' ').toLowerCase().includes(progressQuery));
+  const visibleRetainedProgress=assessmentGroups.unlinkedProgress.filter(item=>!progressQuery||[item.firstName,item.lastName,item.email,item.rawPayload?.invitedByAdviserName].join(' ').toLowerCase().includes(progressQuery));
 
   const relatedEnquirySources = useMemo(() => {
     const contacts = contactEnquiries.map((item) => makeEnquiryMatchRecord('contact', item));
@@ -8541,7 +8553,7 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
       .includes(q);
   });
 
-  const intakeFiltered = intakeEnquiries.filter((item) => {
+  const intakeFiltered = assessmentStageRecords.filter((item) => {
     if(!matchesAssessmentEntry(item,assessmentRouteFilter,invitingAdviserFilter))return false;
     const q = query.trim().toLowerCase();
     const searchText = [
@@ -8587,7 +8599,7 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
       .includes(q);
   });
 
-  const attentionCounts = buildEnquiryAttention(enquiries, employerQuestionnaires, seminarRegistrations, feedbackSubmissions, dashboardAdviserFilter);
+  const attentionCounts = buildEnquiryAttention(enquiries, employerQuestionnaires, seminarRegistrations, feedbackSubmissions, dashboardAdviserFilter, intakeDrafts);
   const contactCount = contactEnquiries.length;
   const newContactCount = attentionCounts.contacts;
   const dealtContactCount = contactEnquiries.filter((item) => item.status === 'Contacted').length;
@@ -8599,8 +8611,8 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
   const activeSeminar = (seminars || []).find((item) => item.status === 'Active') || (seminars || [])[0] || null;
   const newSeminarRegistrationCount = attentionCounts.seminars;
   const newFeedbackCount = attentionCounts.feedback;
-  const incompleteAssessmentCount = activeIntakeDrafts.length;
-  const flaggedCount = intakeEnquiries.filter((item) => hasAnyIntakeFlag(item.flags)).length;
+  const incompleteAssessmentCount = assessmentGroups.inProgressCount;
+  const flaggedCount = assessmentGroups.submitted.filter((item) => hasAnyIntakeFlag(item.flags)).length;
   const expandedItem = expandedId ? intakeEnquiries.find((item) => item.id === expandedId) : null;
   const draftDirty = Boolean(draft && expandedItem && JSON.stringify(intakeCompareSnapshot(draft)) !== JSON.stringify(intakeCompareSnapshot(expandedItem)));
 
@@ -8968,33 +8980,34 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
         <button type="button" className={workspaceTab === 'contact' ? 'active' : ''} onClick={() => { setWorkspaceTab('contact'); setContactStatusFilter('New'); }}>
           <span>New contacts</span><strong>{newContactCount}</strong><small>{contactCount} active</small>
         </button>
-        <button type="button" className={workspaceTab === 'intake' ? 'active' : ''} onClick={() => { setWorkspaceTab('intake'); setStatusFilter('New'); }}>
-          <span>New intake</span><strong>{newIntakeCount}</strong><small>{flaggedCount} flagged</small>
+        <button type="button" className={workspaceTab === 'intake' && assessmentView==='submitted' ? 'active' : ''} onClick={() => { setWorkspaceTab('intake'); setAssessmentView('submitted'); setStatusFilter('New'); }}>
+          <span>New submitted assessments</span><strong>{newIntakeCount}</strong><small>{flaggedCount} flagged</small>
         </button>
+        <button type="button" className={workspaceTab === 'intake' && assessmentView==='initial' ? 'active' : ''} onClick={() => {setAssessmentView('initial');setStatusFilter('New');setWorkspaceTab('intake');}}><span>New initial enquiries</span><strong>{attentionCounts.initials}</strong><small>Optional assessment not started</small></button>
         <button type="button" className={workspaceTab === 'seminars' ? 'active' : ''} onClick={() => setWorkspaceTab('seminars')}>
           <span>New seminar registrations</span><strong>{newSeminarRegistrationCount}</strong><small>{seminars.length} seminar{seminars.length === 1 ? '' : 's'}</small>
         </button>
         <button type="button" className={workspaceTab === 'feedback' ? 'active' : ''} onClick={() => { setWorkspaceTab('feedback'); setFeedbackStatusFilter('New'); }}>
           <span>New feedback</span><strong>{newFeedbackCount}</strong><small>Website submissions</small>
         </button>
-        <button type="button" className={workspaceTab === 'drafts' ? 'active' : ''} onClick={() => setWorkspaceTab('drafts')}>
-          <span>Incomplete assessments</span><strong>{incompleteAssessmentCount}</strong><small>Saved to finish later</small>
+        <button type="button" className={workspaceTab === 'intake' && assessmentView==='progress' ? 'active' : ''} onClick={() => {setAssessmentView('progress');setWorkspaceTab('intake');}}>
+          <span>Assessments in progress</span><strong>{incompleteAssessmentCount}</strong><small>Saved to finish later</small>
         </button>
         <button type="button" className={workspaceTab === 'archive' ? 'active' : ''} onClick={() => setWorkspaceTab('archive')}>
           <span>Archived enquiries</span><strong>{archivedEnquiries.length}</strong><small>Retained history</small>
         </button>
       </div>
 
-      <p className="enquiry-count-help">Badges count new contacts, intake, seminar and feedback submissions, plus employer forms needing review. Reviewed employer forms, incomplete drafts and archived records are separate.</p><section className="intake-inbox-panel enquiries-panel">
+      <p className="enquiry-count-help">The submitted-assessment count includes submitted questionnaires only. Initial enquiries and questionnaires still in progress have separate views within Assessments; every saved record is retained.</p><section className="intake-inbox-panel enquiries-panel">
         <div className="enquiries-tab-row enquiries-tab-row-lean" role="tablist" aria-label="Enquiries and intake sections">
           <button type="button" className={workspaceTab === 'contact' ? 'active' : ''} onClick={() => setWorkspaceTab('contact')}><MessageSquare size={16} />Contacts <span>{newContactCount}</span></button>
-<button type="button" className={workspaceTab === 'intake' ? 'active' : ''} onClick={() => setWorkspaceTab('intake')}><ClipboardList size={16} />Intake <span>{newIntakeCount}</span></button>
+<button type="button" className={workspaceTab === 'intake' ? 'active' : ''} onClick={() => setWorkspaceTab('intake')}><ClipboardList size={16} />Assessments <span>{newIntakeCount+attentionCounts.initials}</span></button>
 <button type="button" className={workspaceTab === 'employers' ? 'active' : ''} onClick={() => setWorkspaceTab('employers')}><Building2 size={16} />Employer Forms <span>{attentionCounts.employers}</span></button>
 <button type="button" className={workspaceTab === 'seminars' ? 'active' : ''} onClick={() => setWorkspaceTab('seminars')}><CalendarDays size={16} />Seminars <span>{newSeminarRegistrationCount}</span></button>
 <button type="button" className={workspaceTab === 'feedback' ? 'active' : ''} onClick={() => setWorkspaceTab('feedback')}><MessageSquare size={16} />Feedback <span>{newFeedbackCount}</span></button>
-<button type="button" className={workspaceTab === 'drafts' ? 'active' : ''} onClick={() => setWorkspaceTab('drafts')}><Clock size={16} />Incomplete <span>{incompleteAssessmentCount}</span></button>
 <button type="button" className={workspaceTab === 'archive' ? 'active' : ''} onClick={() => setWorkspaceTab('archive')}><Archive size={16} />Archive <span>{archivedEnquiries.length}</span></button></div>
 
+        {workspaceTab==='intake'&&<AssessmentStages view={assessmentView} onChange={value=>{setAssessmentView(value);setSelectedArchiveIds([]);}} submitted={assessmentGroups.submitted.length} progress={assessmentGroups.inProgressCount} initial={assessmentGroups.initial.length} all={assessmentGroups.all.length}/>}
         {workspaceTab === 'employers' ? (
           <EmployerQuestionnaireInbox onSave={saveEmployerReview} advisers={advisers} questionnaires={employerQuestionnaires} drafts={employerQuestionnaireDrafts} clients={commercialClients} onProcess={processEmployerQuestionnaire} onDownload={downloadEmployerUpload} onOpenClient={openCommercialClient} onRefresh={refreshIntakeData} saving={saving} />
         ) : workspaceTab === 'seminars' ? (
@@ -9009,8 +9022,12 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
             confirmAction={confirmAction}
             saving={saving}
           />
-        ) : workspaceTab === 'drafts' ? (
-          <IncompleteAssessmentPanel drafts={activeIntakeDrafts} priorAssessments={normalisedEnquiries.filter((item) => !isContactIntake(item))} saving={saving} isAdmin={isAdmin} onResend={sendIntakeDraftResumeEmail} onReminder={sendIntakeDraftReminderEmail} onDelete={deleteIntakeDraft} />
+        ) : workspaceTab === 'intake' && assessmentView==='progress' ? (
+          <>
+          <label className="assessment-progress-search"><span>Search assessments in progress</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, email or inviting adviser"/></label>
+          {(!visibleProgressDrafts.length&&visibleRetainedProgress.length)?null:<IncompleteAssessmentPanel drafts={visibleProgressDrafts} priorAssessments={normalisedEnquiries.filter(item=>!isContactIntake(item)&&assessmentPhase(item,allAssessmentDrafts)==='submitted')} saving={saving} isAdmin={isAdmin} onResend={sendIntakeDraftResumeEmail} onReminder={sendIntakeDraftReminderEmail} onDelete={deleteIntakeDraft} onViewEnquiry={id=>{const record=normalisedEnquiries.find(r=>r.id===id);if(record)openIntakeEditor(record);}}/>}
+          <RetainedAssessmentProgress records={visibleRetainedProgress} onOpen={openIntakeEditor}/>
+          </>
         ) : (
           <>
         {workspaceTab==='intake' && <div className="intake-entry-filters"><label className="field"><span>Form origin</span><select value={assessmentRouteFilter} onChange={event=>setAssessmentRouteFilter(event.target.value)}><option value="all">All forms</option><option value="directed">Directed assessments</option><option value="visitor">Website enquiries</option><option value="earlier">Earlier / untagged forms</option></select></label><label className="field"><span>Inviting adviser</span><select value={invitingAdviserFilter} onChange={event=>setInvitingAdviserFilter(event.target.value)}><option value="all">All inviting advisers</option>{invitingAdviserOptions(normalisedEnquiries).map(adviser=><option key={adviser.id} value={adviser.id}>{adviser.name}</option>)}</select></label><button className="btn ghost" type="button" onClick={()=>{setAssessmentRouteFilter('all');setInvitingAdviserFilter('all');}}>Clear form tags</button></div>}
@@ -9045,7 +9062,7 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
               {['New', 'Contacted', 'Converted', 'Spam / Duplicate', 'All'].map((status) => (
                 <button key={status} type="button" className={statusFilter === status ? 'active' : ''} onClick={() => setStatusFilter(status)}>
                   {status}
-                  <span>{status === 'All' ? intakeEnquiries.length : intakeEnquiries.filter((item) => item.status === status).length}</span>
+                  <span>{status === 'All' ? assessmentStageRecords.length : assessmentStageRecords.filter((item) => item.status === status).length}</span>
                 </button>
               ))}
             </div>
@@ -9078,7 +9095,7 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
         <div className="enquiries-queue-heading">
           <div>
             <span className="eyebrow">{workspaceTab === 'contact' ? 'Short website enquiries' : workspaceTab === 'feedback' ? 'Client feedback submissions' : workspaceTab === 'archive' ? 'Retained enquiry history' : 'Full assessment questionnaires'}</span>
-            <h2>{workspaceTab === 'contact' ? `${contactStatusLabel(contactStatusFilter)} contacts` : workspaceTab === 'feedback' ? `${feedbackStatusLabel(feedbackStatusFilter)} feedback` : workspaceTab === 'archive' ? 'Archived contacts & intake' : `${statusFilter} intake`}</h2>
+            <h2>{workspaceTab === 'contact' ? `${contactStatusLabel(contactStatusFilter)} contacts` : workspaceTab === 'feedback' ? `${feedbackStatusLabel(feedbackStatusFilter)} feedback` : workspaceTab === 'archive' ? 'Archived contacts & intake' : assessmentView==='all'?`${statusFilter} intake records`:assessmentView==='initial'?`${statusFilter} initial enquiries`:`${statusFilter} submitted assessments`}</h2>
             {workspaceTab === 'intake' && intakeScopeOverride && <p className="intake-scope-note">Showing matching intake forms across the whole practice.</p>}
           </div>
           <span className="enquiries-shown-count">{visibleRecords.length} shown</span>
@@ -9255,8 +9272,8 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
                       <div className="enquiry-queue-person">
                         <div className="enquiry-queue-badges">
                           <span className={`library-status ${statusClass(item.status)}`}>{item.status}</span>
-                          <span className="recommended-action-chip">{intakeRecommendedAction(item, 'intake')}</span>
-                          <AssessmentEntryTags payload={item.rawPayload || {}}/>
+                          <span className="recommended-action-chip">{intakeRecommendedAction(item, 'intake', allAssessmentDrafts)}</span>
+                          <AssessmentEntryTags payload={item.rawPayload || {}}/>{assessmentView==='all'&&<span className="intake-journey-badge">{assessmentPhase(item,allAssessmentDrafts)==='submitted'?'Submitted':assessmentPhase(item,allAssessmentDrafts)==='initial'?'Initial enquiry only':'Not submitted'}</span>}
                           {item.rawPayload?.assessmentEntryMode!=='directed' && item.rawPayload?.intakeJourney === 'two-stage' && <span className="intake-journey-badge">{item.rawPayload.initialEnquiryStage}{item.rawPayload.initialEnquiryStage === 'Further assessment started' ? ` · ${item.rawPayload.assessmentProgressPercent || 0}% through stages` : ''}</span>}
                         </div>
                         <h3>{name}</h3>
@@ -9265,7 +9282,7 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
                       </div>
                       <div className="enquiry-queue-cell"><span>Goal</span><strong>{item.targetPathway || item.rawPayload?.helpNeeded || 'Not selected'}</strong><small>{item.currentVisaType || 'Visa type not recorded'}</small></div>
                       <div className="enquiry-queue-cell"><span>Location</span><strong>{item.currentLocation || item.citizenship || 'Not recorded'}</strong><small>{flagTotal} flag{flagTotal === 1 ? '' : 's'}</small></div>
-                      <div className="enquiry-queue-cell enquiry-queue-date"><span>{item.rawPayload?.assessmentEntryMode === 'directed' ? 'Started' : 'Submitted'}</span><strong>{item.createdAt ? formatPortalDateTime(item.createdAt) : 'No date'}</strong><small>{item.convertedClientId ? 'Client created' : item.rawPayload?.assessmentEntryMode === 'directed' ? 'Open full assessment and saved answers' : item.rawPayload?.intakeJourney === 'two-stage' ? 'Open enquiry and saved answers' : 'Open full intake'}</small></div>
+                      <div className="enquiry-queue-cell enquiry-queue-date"><span>{assessmentPhase(item,allAssessmentDrafts)==='initial'?'Enquiry received':assessmentPhase(item,allAssessmentDrafts)==='progress'?'Started':'Submitted'}</span><strong>{assessmentReceivedAt(item) ? formatPortalDateTime(assessmentReceivedAt(item)) : 'No date'}</strong><small>{item.convertedClientId ? 'Client created' : item.rawPayload?.assessmentEntryMode === 'directed' ? 'Open full assessment and saved answers' : item.rawPayload?.intakeJourney === 'two-stage' ? 'Open enquiry and saved answers' : 'Open full intake'}</small></div>
                     </button>
                     <div className="enquiry-queue-controls intake-queue-controls">
                       <label className="archive-row-select"><input type="checkbox" checked={selectedArchiveIds.includes(item.id)} onChange={() => toggleArchiveSelection(item.id)} /><span>Archive</span></label>
@@ -9282,7 +9299,7 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
                           {INTAKE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
                         </select>
                       </label>
-                      <button className="btn dark queue-primary-action" type="button" onClick={() => openIntakeEditor(item)}>View intake</button>
+                      <button className="btn dark queue-primary-action" type="button" onClick={() => openIntakeEditor(item)}>{assessmentPhase(item,allAssessmentDrafts)==='submitted'?'Review assessment':assessmentPhase(item,allAssessmentDrafts)==='initial'?'View enquiry':'View saved answers'}</button>
                       {!item.convertedClientId ? (
                         <button className="btn" type="button" onClick={() => convertIntake(item)} disabled={saving || item.status === 'Converted' || !item.assignedAdviserId} title={!item.assignedAdviserId ? 'Assign an adviser before converting' : 'Convert intake to client'}>{!item.assignedAdviserId ? 'Assign adviser first' : 'Convert'}</button>
                       ) : (
@@ -9311,6 +9328,7 @@ function IntakeWorkspace({ saveEmployerReview, employerQuestionnaires = [], empl
 
       {draft && expandedId && (
         <SidePanel title={intakeTitle} subtitle="Assessment review" onClose={async () => (await requestCloseIntakeEditor())} busy={saving} wide footer={<><button className="btn" disabled={saving} onClick={async ()=>(await requestCloseIntakeEditor())}>Cancel</button><button className="btn" disabled={saving} onClick={async ()=>(await saveAndNextIntake())}>Save & next</button><button className="btn dark" disabled={saving} onClick={async ()=>(await saveDraft({close:true}))}>{saving?'Saving…':'Save changes'}</button></>}>
+          {assessmentPhase(draft,allAssessmentDrafts)!=='submitted'&&<p className="assessment-stage-note">{assessmentPhase(draft,allAssessmentDrafts)==='initial'?'Initial enquiry only. The optional questionnaire has not been started.':'Saved answers only — this questionnaire has not been submitted.'}</p>}
           <IntakePopoutEditor
             draft={draft}
             advisers={advisers}
@@ -9717,7 +9735,7 @@ function intakeCompareSnapshot(item = {}) {
   };
 }
 
-function IncompleteAssessmentPanel({ drafts = [], priorAssessments = [], saving = false, isAdmin = false, onResend, onReminder, onDelete }) {
+function IncompleteAssessmentPanel({ drafts = [], priorAssessments = [], saving = false, isAdmin = false, onResend, onReminder, onDelete, onViewEnquiry }) {
   const [sendingId, setSendingId] = useState('');
   const [sendingType, setSendingType] = useState('');
   const [notice, setNotice] = useState('');
@@ -9922,7 +9940,7 @@ function IncompleteAssessmentPanel({ drafts = [], priorAssessments = [], saving 
     <div className="enquiries-queue-heading">
       <div>
         <span className="eyebrow">Saved for later</span>
-        <h2>Incomplete assessments</h2>
+        <h2>Assessments in progress</h2>
         <p className="muted">Use Chase view to see who is worth following up, or switch to Full list for the complete administrative register. Possible duplicates are matched by email.</p>
       </div>
       <div className="incomplete-assessment-heading-counts">
@@ -9999,6 +10017,7 @@ function IncompleteAssessmentPanel({ drafts = [], priorAssessments = [], saving 
             </div>
 
             <div className="incomplete-chase-actions">
+              {item.submittedIntakeId&&onViewEnquiry&&<button className="btn" type="button" onClick={()=>onViewEnquiry(item.submittedIntakeId)}>View saved answers</button>}
               {!meta.reminderSent ? <button className="btn dark" type="button" disabled={busy} onClick={() => remind(item)}><Send size={15}/>{sendingId === item.id && sendingType === 'reminder' ? 'Sending…' : 'Send reminder'}</button> : <button className="btn ghost" type="button" disabled><CheckCircle2 size={15}/>Reminder sent</button>}
               <button className="btn ghost" type="button" disabled={busy} onClick={() => resend(item)}><Mail size={15}/>{sendingId === item.id && sendingType === 'resume' ? 'Sending…' : 'Send resume link'}</button>
               {isAdmin && <button className="btn danger" type="button" disabled={busy} onClick={() => onDelete?.(item.id)}><Trash2 size={15}/>Delete</button>}
@@ -10018,13 +10037,14 @@ function IncompleteAssessmentPanel({ drafts = [], priorAssessments = [], saving 
           <div><span className="field-caption">Expires</span><strong>{item.expiresAt ? formatPortalDateTime(item.expiresAt) : '30 days'}</strong><small>{Object.keys(item.uploads || {}).length ? `${Object.keys(item.uploads || {}).length} CV file${Object.keys(item.uploads || {}).length === 1 ? '' : 's'} saved` : 'No CV stored'}</small></div>
           <div className="incomplete-assessment-reminder"><span className="field-caption">Reminder</span><strong>{item.reminderEmailSentAt ? `Sent ${formatPortalDateTime(item.reminderEmailSentAt)}` : 'Not sent'}</strong><small>{item.reminderEmailSentAt ? (item.reminderEmailSentBy ? `Sent by ${item.reminderEmailSentBy}` : 'One-time reminder completed') : 'Available once for this draft'}</small></div>
           <div className="incomplete-assessment-actions">
+            {item.submittedIntakeId&&onViewEnquiry&&<button className="btn" type="button" onClick={()=>onViewEnquiry(item.submittedIntakeId)}>View saved answers</button>}
             <button className="btn dark" type="button" disabled={busy} onClick={() => resend(item)}><Mail size={15}/>{sendingId === item.id && sendingType === 'resume' ? 'Sending…' : 'Send resume link'}</button>
             <button className="btn ghost" type="button" disabled={busy || Boolean(item.reminderEmailSentAt)} onClick={() => remind(item)}>{item.reminderEmailSentAt ? <CheckCircle2 size={15}/> : <Send size={15}/>} {item.reminderEmailSentAt ? 'Reminder sent' : (sendingId === item.id && sendingType === 'reminder' ? 'Sending…' : 'Send reminder')}</button>
             {isAdmin && <button className="btn danger" type="button" disabled={busy} onClick={() => onDelete?.(item.id)}><Trash2 size={15}/>Delete</button>}
           </div>
         </article>;
       })}
-      {!drafts.length && <div className="empty-state slim"><FileCheck2 size={34}/><h2>No incomplete assessments</h2><p>Saved assessment drafts will appear here without affecting the New Intake queue.</p></div>}
+      {!drafts.length && <div className="empty-state slim"><FileCheck2 size={34}/><h2>No active drafts in this view</h2><p>Submitted questionnaires are in Submitted. Any retained answers without an active draft link are listed separately below.</p></div>}
     </div>}
   </div>;
 }

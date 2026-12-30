@@ -1,1 +1,1 @@
-THiS CRM v0.18.33 - Automatic form replies and dated office leave. Full release; packaged, not deployed.
+THiS CRM v0.18.34 - Clear assessment submission stages. Full release; packaged, not deployed.

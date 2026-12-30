@@ -1,0 +1,26 @@
+THiS CRM v0.18.34 - Separate assessment readiness from handling status
+
+The two-stage flow creates intake records before a questionnaire is submitted.
+The old list treated every non-contact record with status New as ready to
+review, while the same questionnaire also appeared as an incomplete draft.
+This update classifies the saved stage separately and puts both into one area.
+
+Completion is established by the stored completion timestamp or completed
+journey stage. Directed assessments without completion and other saved journey
+progress remain In progress. Initial-only visitor records have a separate view.
+Legacy records created before the two-stage flow remain submitted unless an
+explicitly linked active draft supplies contrary evidence. A started draft can
+override a lagging initial-only parent until the next data refresh. An explicitly
+submitted parent suppresses its own stale Draft from the active follow-up view.
+Neither the underlying draft nor its stored data is deleted.
+
+Only exact parent/draft identifiers associate records. Duplicate email warnings
+continue as before, and separate applications for one person remain distinct.
+Saved answers without an active/available continuation link are never omitted;
+they have an entry point to the existing review editor. Partial records show
+an explicit not-submitted note when opened. Existing save, conversion, reminder,
+resume, upload, archive and server behaviour is unchanged.
+
+No server or migration changes. Current stored stages, handling statuses and
+answer payloads are not mass-updated. All source improvements from v0.18.33
+are included. Full release; packaged, not deployed.

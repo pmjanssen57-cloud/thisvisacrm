@@ -1,3 +1,3 @@
-# THiS CRM v0.18.33
+# THiS CRM v0.18.34
 
-Automatic client receipts for contact/intake forms and seminar registrations, with admin-managed office leave. Prefilled midday 23 December 2026 to 11 January 2027. See UPLOAD-CHECKLIST.txt. Full release including prior next-action and agreement fixes.
+One Assessments area with Submitted, In progress, Initial enquiry only and All intake records. Saved forms and history retained. Full release including automatic receipts and office leave settings. See UPLOAD-CHECKLIST.txt.
